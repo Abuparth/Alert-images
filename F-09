@@ -1,0 +1,2217 @@
+/* =========================================================
+   SIDEBAR
+========================================================= */
+
+function toggleSidebar() {
+
+    const sidebar = document.getElementById("sidebar");
+    const main = document.getElementById("main");
+    const overlay = document.getElementById("overlay");
+
+    if (window.innerWidth <= 850) {
+
+        sidebar.classList.toggle("mobile-open");
+        overlay.classList.toggle("show");
+
+    } else {
+
+        sidebar.classList.toggle("collapsed");
+        main.classList.toggle("expanded");
+    }
+}
+
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const sidebar = document.getElementById("sidebar");
+    const main = document.getElementById("main");
+
+    if (window.innerWidth > 850) {
+
+        sidebar.classList.add("collapsed");
+        main.classList.add("expanded");
+    }
+});
+
+
+function closeMobileSidebar() {
+
+    document
+        .getElementById("sidebar")
+        .classList.remove("mobile-open");
+
+    document
+        .getElementById("overlay")
+        .classList.remove("show");
+}
+
+
+/* =========================================================
+   THEME
+========================================================= */
+
+function toggleTheme() {
+
+    const popup =
+        document.getElementById("themePopup");
+
+    popup.classList.toggle("show");
+}
+
+
+function setTheme(theme) {
+
+    const icon =
+        document.getElementById("themeIcon");
+
+    const popup =
+        document.getElementById("themePopup");
+
+
+    if (theme === "light") {
+
+        document.body.classList.add("light");
+
+        icon.innerHTML =
+            '<i class="fa-solid fa-sun"></i>';
+
+        localStorage.setItem("theme", "light");
+
+    } else if (theme === "dark") {
+
+        document.body.classList.remove("light");
+
+        icon.innerHTML =
+            '<i class="fa-solid fa-moon"></i>';
+
+        localStorage.setItem("theme", "dark");
+
+    } else {
+
+        localStorage.removeItem("theme");
+
+        if (
+            window.matchMedia(
+                "(prefers-color-scheme: light)"
+            ).matches
+        ) {
+
+            document.body.classList.add("light");
+
+            icon.innerHTML =
+                '<i class="fa-solid fa-sun"></i>';
+
+        } else {
+
+            document.body.classList.remove("light");
+
+            icon.innerHTML =
+                '<i class="fa-solid fa-moon"></i>';
+        }
+    }
+
+    popup.classList.remove("show");
+}
+
+
+/* =========================================================
+   LOAD SAVED THEME
+========================================================= */
+
+(function () {
+
+    const saved =
+        localStorage.getItem("theme");
+
+    const icon =
+        document.getElementById("themeIcon");
+
+    if (!icon) return;
+
+
+    if (saved === "light") {
+
+        document.body.classList.add("light");
+
+        icon.innerHTML =
+            '<i class="fa-solid fa-sun"></i>';
+
+    } else {
+
+        document.body.classList.remove("light");
+
+        icon.innerHTML =
+            '<i class="fa-solid fa-moon"></i>';
+    }
+
+})();
+
+
+/* =========================================================
+   CLOSE THEME POPUP
+========================================================= */
+
+document.addEventListener(
+    "click",
+    function (event) {
+
+        const popup =
+            document.getElementById("themePopup");
+
+        const themeButton =
+            document.querySelector(".theme-button");
+
+        if (!popup || !themeButton) return;
+
+
+        if (
+            !popup.contains(event.target) &&
+            !themeButton.contains(event.target)
+        ) {
+
+            popup.classList.remove("show");
+        }
+    }
+);
+
+
+/* =========================================================
+   AI ASSISTANT
+========================================================= */
+
+function openAI() {
+
+    document
+        .getElementById("assistant")
+        .classList.add("show");
+}
+
+
+function closeAI() {
+
+    document
+        .getElementById("assistant")
+        .classList.remove("show");
+}
+
+
+function handleEnter(event) {
+
+    if (event.key === "Enter") {
+
+        sendMessage();
+    }
+}
+
+
+function sendMessage() {
+
+    const input =
+        document.getElementById("chatInput");
+
+    const chat =
+        document.getElementById("chatBody");
+
+    const text =
+        input.value.trim();
+
+    if (!text) return;
+
+
+    const user =
+        document.createElement("div");
+
+    user.className =
+        "message user";
+
+    user.innerText =
+        text;
+
+    chat.appendChild(user);
+
+    input.value = "";
+
+    chat.scrollTop =
+        chat.scrollHeight;
+
+
+    setTimeout(
+        function () {
+
+            const ai =
+                document.createElement("div");
+
+            ai.className =
+                "message";
+
+            ai.innerHTML =
+                "I'm analyzing your request using AI intelligence 🤖";
+
+            chat.appendChild(ai);
+
+            chat.scrollTop =
+                chat.scrollHeight;
+
+        },
+        700
+    );
+}
+
+
+/* =========================================================
+   RESPONSIVE SIDEBAR
+========================================================= */
+
+window.addEventListener(
+    "resize",
+    function () {
+
+        if (window.innerWidth > 850) {
+
+            document
+                .getElementById("overlay")
+                .classList.remove("show");
+
+            document
+                .getElementById("sidebar")
+                .classList.remove("mobile-open");
+        }
+    }
+);
+
+
+/* =========================================================
+   MAIN JQUERY
+========================================================= */
+
+$(function () {
+
+
+    /* =====================================================
+       MONTHLY COMPARISON
+    ===================================================== */
+
+    function getMonthlyComparison(
+        currentValue,
+        previousValue
+    ) {
+
+        currentValue =
+            Number(currentValue);
+
+        previousValue =
+            Number(previousValue);
+
+
+        if (
+            isNaN(currentValue) ||
+            isNaN(previousValue) ||
+            previousValue === 0 ||
+            previousValue === -1111 ||
+            previousValue === -2222 ||
+            currentValue === -1111 ||
+            currentValue === -2222
+        ) {
+
+            return {
+                percentage: 0,
+                direction: "neutral",
+                icon: "→"
+            };
+        }
+
+
+        var change =
+            (
+                (
+                    currentValue -
+                    previousValue
+                )
+                /
+                Math.abs(previousValue)
+            )
+            * 100;
+
+
+        return {
+
+            percentage:
+                Math.abs(change).toFixed(1),
+
+            direction:
+                change > 0
+                    ? "up"
+                    : change < 0
+                        ? "down"
+                        : "neutral",
+
+            icon:
+                change > 0
+                    ? "↑"
+                    : change < 0
+                        ? "↓"
+                        : "→"
+        };
+    }
+
+
+    /* =====================================================
+       UPDATE COMPARISON
+    ===================================================== */
+
+    function updateComparison(
+        elementId,
+        currentValue,
+        previousValue
+    ) {
+
+        var element =
+            document.getElementById(
+                elementId
+            );
+
+        if (!element) return;
+
+
+        if (
+            previousValue === null ||
+            previousValue === undefined ||
+            isNaN(Number(previousValue))
+        ) {
+
+            element.innerHTML =
+                "<span class='comparison-neutral'>"
+                + "→ No Previous Data"
+                + "</span>";
+
+            return;
+        }
+
+
+        var result =
+            getMonthlyComparison(
+                currentValue,
+                previousValue
+            );
+
+
+        if (
+            result.direction === "neutral"
+        ) {
+
+            element.innerHTML =
+                "<span class='comparison-neutral'>"
+                + "→ No Change"
+                + "</span>";
+
+            return;
+        }
+
+
+        element.innerHTML =
+            "<span class='comparison-"
+            + result.direction
+            + "'>"
+
+            + result.icon
+
+            + " "
+
+            + result.percentage
+
+            + "% vs Last Month"
+
+            + "</span>";
+    }
+
+
+    /* =====================================================
+       CLOUD 9 CAROUSEL
+    ===================================================== */
+
+    function showcaseUpdated(showcase) {
+
+        var title =
+            $('#item-title').html(
+                $(showcase.nearestItem().element)
+                    .attr('alt')
+            );
+
+        var c =
+            Math.cos(
+                (showcase.floatIndex() % 1)
+                * 2
+                * Math.PI
+            );
+
+        title.css(
+            'opacity',
+            0.5 + (0.5 * c)
+        );
+    }
+
+
+    $('.cloud9-item').click(function () {
+
+        if (
+            $(this).attr('data-active') === "1"
+        ) {
+
+            window.location.href =
+                '/seedreport/executivesummary?geo='
+                + $(this).attr('data-geo');
+        }
+    });
+
+
+    /* =====================================================
+       VERSION
+    ===================================================== */
+
+    if ($('#hidVersion').val() != 'all') {
+
+        $('#cmbMonth')
+            .val(
+                $('#hidVersion').val()
+            );
+    }
+
+
+    /* =====================================================
+       JUST GAGE - UTILIZATION
+    ===================================================== */
+
+    var gutil =
+        new JustGage({
+
+            id: 'guageUtilization',
+            value: 0,
+            min: 0,
+            max: 100,
+            decimals: 0,
+            symbol: '%',
+            gaugeWidthScale: 0.10,
+            pointer: true,
+            counter: true,
+            donut: true,
+            relativeGaugeSize: true,
+
+            levelColors: [
+                '#20e6a0'
+            ]
+        });
+
+
+    /* =====================================================
+       JUST GAGE - SHRINKAGE
+    ===================================================== */
+
+    var gaugeshr =
+        new JustGage({
+
+            id: "gaugeshr",
+            value: 0,
+            min: 0,
+            max: 15,
+            decimals: 2,
+            symbol: '%',
+            gaugeWidthScale: 0.18,
+            pointer: true,
+            relativeGaugeSize: true,
+
+            levelColors: [
+                '#a9d70b'
+            ]
+        });
+
+
+    /* =====================================================
+       VARIABLES
+    ===================================================== */
+
+    var selectedCard =
+        [{
+            type: 'Account',
+            header: '',
+            source: ''
+        }];
+
+    var shrReport = [];
+    var programView = [];
+
+
+    /* =====================================================
+       STAFFING FORECAST CHART
+    ===================================================== */
+
+    var canvasVolumePer =
+        document.getElementById(
+            "chartVolumePer"
+        );
+
+    var volumeperChart = null;
+
+
+    if (canvasVolumePer) {
+
+        var ctxVolumePer =
+            canvasVolumePer.getContext("2d");
+
+
+        volumeperChart =
+            new Chart(
+                ctxVolumePer,
+                {
+                    type: "bar",
+
+                    data: {
+
+                        labels: [],
+
+                        datasets: [
+                            {
+
+                                label:
+                                    "Staffing Forecast %",
+
+                                data: [],
+
+                                backgroundColor:
+                                    function (context) {
+
+                                        var chart =
+                                            context.chart;
+
+                                        var chartArea =
+                                            chart.chartArea;
+
+                                        if (!chartArea) {
+
+                                            return "#18d7db";
+                                        }
+
+
+                                        var gradient =
+                                            chart.ctx.createLinearGradient(
+                                                0,
+                                                chartArea.top,
+                                                0,
+                                                chartArea.bottom
+                                            );
+
+                                        gradient.addColorStop(
+                                            0,
+                                            "#29f0e5"
+                                        );
+
+                                        gradient.addColorStop(
+                                            0.5,
+                                            "#18d7db"
+                                        );
+
+                                        gradient.addColorStop(
+                                            1,
+                                            "#079acb"
+                                        );
+
+                                        return gradient;
+                                    },
+
+                                borderColor:
+                                    "#20e6dc",
+
+                                borderWidth: 1,
+
+                                borderRadius: 8,
+
+                                borderSkipped: false,
+
+                                barThickness: 38,
+
+                                maxBarThickness: 45,
+
+                                categoryPercentage: 0.65,
+
+                                barPercentage: 0.8
+                            }
+                        ]
+                    },
+
+                    options: {
+
+                        responsive: true,
+
+                        maintainAspectRatio: false,
+
+                        animation: {
+
+                            duration: 1200,
+
+                            easing: "easeOutQuart",
+
+                            delay:
+                                function (context) {
+
+                                    if (
+                                        context.type === "data"
+                                    ) {
+
+                                        return (
+                                            context.dataIndex
+                                            * 150
+                                        );
+                                    }
+
+                                    return 0;
+                                }
+                        },
+
+                        interaction: {
+
+                            intersect: false,
+
+                            mode: "index"
+                        },
+
+                        plugins: {
+
+                            legend: {
+                                display: false
+                            },
+
+                            tooltip: {
+
+                                backgroundColor:
+                                    "rgba(8,18,45,.95)",
+
+                                titleColor:
+                                    "#ffffff",
+
+                                bodyColor:
+                                    "#20e6dc",
+
+                                borderColor:
+                                    "rgba(32,230,220,.5)",
+
+                                borderWidth: 1,
+
+                                padding: 10,
+
+                                displayColors: false,
+
+                                callbacks: {
+
+                                    label:
+                                        function (context) {
+
+                                            return (
+                                                "Staffing Forecast: "
+                                                + context.raw
+                                                + "%"
+                                            );
+                                        }
+                                }
+                            }
+                        },
+
+                        scales: {
+
+                            x: {
+
+                                grid: {
+                                    display: false
+                                },
+
+                                border: {
+                                    display: false
+                                },
+
+                                ticks: {
+
+                                    color: "#b8c5dc",
+
+                                    font: {
+                                        size: 11,
+                                        weight: "500"
+                                    },
+
+                                    padding: 10
+                                }
+                            },
+
+                            y: {
+
+                                beginAtZero: true,
+
+                                suggestedMax: 110,
+
+                                grid: {
+
+                                    color:
+                                        "rgba(255,255,255,.10)",
+
+                                    drawTicks: false
+                                },
+
+                                border: {
+                                    display: false
+                                },
+
+                                ticks: {
+                                    display: false
+                                }
+                            }
+                        }
+                    }
+                }
+            );
+    }
+
+
+    /* =====================================================
+       STAFFING FORECAST DROPDOWN
+    ===================================================== */
+
+    $("#staffingPeriod").change(function () {
+
+        var selectedPeriod =
+            $(this).val();
+
+        console.log(
+            "Staffing Period:",
+            selectedPeriod
+        );
+
+        if (volumeperChart) {
+
+            volumeperChart.update();
+        }
+    });
+
+
+    /* =====================================================
+       MTD SNAPSHOT
+    ===================================================== */
+
+    $('#btnMTDView').click(function () {
+
+        if (
+            $("#hidVertical").val() == "BFIMG"
+        ) {
+
+            window.location.href =
+                '/seedreport/ExecutiveVerticalSummaryV1?vertical='
+                + $("#hidVertical").val()
+                + '&version='
+                + $("#cmbMonth").val()
+                + '&subvertical='
+                + $("#hidSubVertical").val();
+
+        } else {
+
+            window.location.href =
+                '/seedreport/ExecutiveVerticalSummaryV1?vertical='
+                + $("#hidVertical").val()
+                + '&version='
+                + $("#cmbMonth").val();
+        }
+    });
+
+
+    /* =====================================================
+       SHOW DETAIL
+    ===================================================== */
+
+    $('#btnShowDetail').click(function () {
+
+        $('#panleChartView')
+            .css('display', 'none');
+
+
+        var caption =
+            $('#btnShowDetail').html();
+
+
+        if (caption === "Summary...") {
+
+            $('#btnShowDetail')
+                .html(
+                    'Account Detail...'
+                );
+
+        } else {
+
+            $('#btnShowDetail')
+                .html(
+                    'Summary...'
+                );
+        }
+    });
+
+
+    /* =====================================================
+       H CARD CLICK
+    ===================================================== */
+
+    $(document).on(
+        'click',
+        '.hcard',
+        function () {
+
+            var elem = $(this);
+
+            var header =
+                elem.attr('data-value');
+
+            var type =
+                $("input:radio[name='optradio']:checked")
+                    .val();
+
+
+            selectedCard =
+                [{
+                    type: type,
+                    header: header,
+                    source:
+                        selectedCard[0].source
+                }];
+
+
+            $('.scrolling-wrapper .card-active')
+                .addClass('card')
+                .removeClass('card-active');
+
+
+            elem.addClass('card-active');
+
+
+            updateHCard(
+                header,
+                type
+            );
+        }
+    );
+
+
+    /* =====================================================
+       RADIO CHANGE
+    ===================================================== */
+
+    $('input[type=radio][name=optradio]')
+        .change(function () {
+
+            updateAccountPanel(
+                this.value,
+                selectedCard[0].header,
+                selectedCard[0].source
+            );
+        });
+
+
+    /* =====================================================
+       MONTH CHANGE
+    ===================================================== */
+
+    $("#cmbMonth").change(function () {
+
+        Init();
+    });
+
+
+    /* =====================================================
+       UPDATE ACCOUNT PANEL
+    ===================================================== */
+
+    function updateAccountPanel(
+        selValue,
+        header,
+        source
+    ) {
+
+        var value = selValue;
+        var data = [];
+
+
+        if (
+            selectedCard[0].source === 'shrinkage'
+        ) {
+
+            data =
+                [{
+                    header: 'All',
+
+                    shrinkage:
+                        shrReport
+                            .totalShrinkage
+                            .toFixed(2)
+                }];
+
+
+            if (value == 'Account') {
+
+                shrReport
+                    .reportByAccount
+                    .forEach(function (item) {
+
+                        data.push({
+
+                            header:
+                                item.client,
+
+                            shrinkage:
+                                item.shrinkage
+                                    .toFixed(2)
+                        });
+                    });
+
+            } else if (
+                value == 'Location'
+            ) {
+
+                shrReport
+                    .reportByLocation
+                    .forEach(function (item) {
+
+                        data.push({
+
+                            header:
+                                item.city,
+
+                            shrinkage:
+                                item.shrinkage
+                                    .toFixed(2)
+                        });
+                    });
+            }
+        }
+
+
+        if (
+            selectedCard[0].source === 'otf'
+        ) {
+
+            data =
+                [{
+                    header: 'All',
+
+                    shrinkage:
+                        programView
+                            .totalOTF
+                            .toFixed(2)
+                }];
+
+
+            if (value == 'Account') {
+
+                programView
+                    .reportByPAccount
+                    .forEach(function (item) {
+
+                        data.push({
+
+                            header:
+                                item.client,
+
+                            shrinkage:
+                                item.otf
+                                    .toFixed(2)
+                        });
+                    });
+
+            } else if (
+                value == 'Location'
+            ) {
+
+                programView
+                    .reportByPLocation
+                    .forEach(function (item) {
+
+                        data.push({
+
+                            header:
+                                item.city,
+
+                            shrinkage:
+                                item.otf
+                                    .toFixed(2)
+                        });
+                    });
+            }
+        }
+
+
+        if (
+            selectedCard[0].source === 'htf'
+        ) {
+
+            data =
+                [{
+                    header: 'All',
+
+                    shrinkage:
+                        programView
+                            .totalHTF
+                            .toFixed(2)
+                }];
+
+
+            if (value == 'Account') {
+
+                programView
+                    .reportByPAccount
+                    .forEach(function (item) {
+
+                        data.push({
+
+                            header:
+                                item.client,
+
+                            shrinkage:
+                                item.htf
+                                    .toFixed(2)
+                        });
+                    });
+
+            } else if (
+                value == 'Location'
+            ) {
+
+                programView
+                    .reportByPLocation
+                    .forEach(function (item) {
+
+                        data.push({
+
+                            header:
+                                item.city,
+
+                            shrinkage:
+                                item.htf
+                                    .toFixed(2)
+                        });
+                    });
+            }
+        }
+
+
+        if (
+            selectedCard[0].source === 'hto'
+        ) {
+
+            data =
+                [{
+                    header: 'All',
+
+                    shrinkage:
+                        programView
+                            .totalHTO
+                            .toFixed(2)
+                }];
+
+
+            if (value == 'Account') {
+
+                programView
+                    .reportByPAccount
+                    .forEach(function (item) {
+
+                        data.push({
+
+                            header:
+                                item.client,
+
+                            shrinkage:
+                                item.hto
+                                    .toFixed(2)
+                        });
+                    });
+
+            } else if (
+                value == 'Location'
+            ) {
+
+                programView
+                    .reportByPLocation
+                    .forEach(function (item) {
+
+                        data.push({
+
+                            header:
+                                item.city,
+
+                            shrinkage:
+                                item.hto
+                                    .toFixed(2)
+                        });
+                    });
+            }
+        }
+
+
+        $(".scrolling-wrapper").empty();
+
+        $("#tabdetail").empty();
+
+
+        data.forEach(function (item) {
+
+            var labHeader =
+                item.header == "All"
+                    ? "Over All"
+                    : item.header;
+
+
+            var html =
+                "<div>"
+                + "<p style='margin:0px !important'>"
+                + labHeader
+                + "</p>"
+
+                + "<div>"
+                + "<div class='progress progress_sm'>"
+
+                + "<div class='progress-bar bg-green' "
+                + "role='progressbar' "
+                + "style='width:"
+                + item.shrinkage
+                + "%;'>"
+
+                + "<span>"
+                + item.shrinkage
+                + "%</span>"
+
+                + "</div>"
+                + "</div>"
+                + "</div>"
+                + "</div>";
+
+
+            $("#tabdetail")
+                .append(html);
+        });
+    }
+
+
+    /* =====================================================
+       UPDATE WEEKLY SUMMARY
+    ===================================================== */
+
+    function UpdateWeeklySummary() {
+
+
+        $('#barotf').css('width', '0%');
+        $('#barhtf').css('width', '0%');
+        $('#barhto').css('width', '0%');
+
+        $('#otfValue').text('0%');
+        $('#htfValue').text('0%');
+        $('#htoValue').text('0%');
+
+        gaugeshr.refresh(0);
+        gutil.refresh(0);
+
+        $('#txtOTF').text('-');
+        $('#txtHTF').text('-');
+        $('#txtHTS').text('-');
+        $('#txtHTO').text('-');
+
+        $('#txtShrinkage').text('-');
+        $('#txtutil').text('-');
+        $('#txtattr').text('-');
+
+        $('#txtoffered').text('-');
+        $('#txthandled').text('-');
+
+
+        var comparisonIds = [
+
+            "compareOffered",
+            "compareHandled",
+            "compareOTF",
+            "compareHTF",
+            "compareHTS",
+            "compareHTO",
+            "compareShrinkage",
+            "compareUtilization",
+            "compareAttrition"
+        ];
+
+
+        comparisonIds.forEach(function (id) {
+
+            $('#' + id)
+                .empty();
+        });
+
+
+        $("#panelContent").empty();
+        $("#panleWeekUpdate").empty();
+
+
+        var data = {
+
+            'version':
+                $("#cmbMonth option:selected")
+                    .text(),
+
+            'vertical':
+                $("#hidVertical")
+                    .val(),
+
+            'subVertical':
+                $("#hidSubVertical")
+                    .val(),
+
+            'isReportByVertical':
+                $("#cmbMonth option:selected")
+                    .attr(
+                        'data-isReportByVertical'
+                    ),
+
+            'accountType':
+                3
+        };
+
+
+        $.ajax({
+
+            url:
+                '/seedreport/ExecutiveWeekVerticalUpdateV1',
+
+            type:
+                "POST",
+
+            async:
+                true,
+
+            cache:
+                false,
+
+            data:
+                JSON.stringify(data),
+
+            contentType:
+                "application/json",
+
+            dataType:
+                "json",
+
+
+            success:
+                function (response) {
+
+
+                    if (
+                        response.data.executiveWeekReport &&
+                        response.data.executiveWeekReport.length > 0
+                    ) {
+
+
+                        /* =====================================
+                           CURRENT + PREVIOUS ROW
+                        ===================================== */
+
+                        var report =
+                            response
+                                .data
+                                .executiveWeekReport;
+
+
+                        var lastRow =
+                            report[
+                                report.length - 1
+                            ];
+
+
+                        var previousRow =
+                            report.length > 1
+                                ? report[
+                                    report.length - 2
+                                ]
+                                : null;
+
+
+                        /* =====================================
+                           CONVERT CURRENT VALUES
+                        ===================================== */
+
+                        lastRow["otf"] =
+                            Number(lastRow["otf"]);
+
+                        lastRow["htf"] =
+                            Number(lastRow["htf"]);
+
+                        lastRow["hto"] =
+                            Number(lastRow["hto"]);
+
+                        lastRow["hts"] =
+                            Number(lastRow["hts"]);
+
+                        lastRow["forecast"] =
+                            Number(lastRow["forecast"]);
+
+                        lastRow["offered"] =
+                            Number(lastRow["offered"]);
+
+                        lastRow["handled"] =
+                            Number(lastRow["handled"]);
+
+                        lastRow["shri"] =
+                            Number(lastRow["shri"]);
+
+                        lastRow["utili"] =
+                            Number(lastRow["utili"]);
+
+                        lastRow["attr"] =
+                            Number(lastRow["attr"]);
+
+                        lastRow["m1"] =
+                            Number(lastRow["m1"]);
+
+                        lastRow["m2"] =
+                            Number(lastRow["m2"]);
+
+                        lastRow["m3"] =
+                            Number(lastRow["m3"]);
+
+
+                        /* =====================================
+                           CONVERT PREVIOUS VALUES
+                        ===================================== */
+
+                        if (previousRow) {
+
+                            previousRow["otf"] =
+                                Number(previousRow["otf"]);
+
+                            previousRow["htf"] =
+                                Number(previousRow["htf"]);
+
+                            previousRow["hto"] =
+                                Number(previousRow["hto"]);
+
+                            previousRow["hts"] =
+                                Number(previousRow["hts"]);
+
+                            previousRow["offered"] =
+                                Number(previousRow["offered"]);
+
+                            previousRow["handled"] =
+                                Number(previousRow["handled"]);
+
+                            previousRow["shri"] =
+                                Number(previousRow["shri"]);
+
+                            previousRow["utili"] =
+                                Number(previousRow["utili"]);
+
+                            previousRow["attr"] =
+                                Number(previousRow["attr"]);
+                        }
+
+
+                        /* =====================================
+                           PROGRESS BARS
+                        ===================================== */
+
+                        var otf =
+                            Math.max(
+                                0,
+                                Math.min(
+                                    100,
+                                    lastRow["otf"]
+                                )
+                            );
+
+                        $('#barotf')
+                            .css(
+                                'width',
+                                otf + '%'
+                            );
+
+                        $('#otfValue')
+                            .text(
+                                otf.toFixed(0)
+                                + '%'
+                            );
+
+
+                        var htf =
+                            Math.max(
+                                0,
+                                Math.min(
+                                    100,
+                                    lastRow["htf"]
+                                )
+                            );
+
+                        $('#barhtf')
+                            .css(
+                                'width',
+                                htf + '%'
+                            );
+
+                        $('#htfValue')
+                            .text(
+                                htf.toFixed(0)
+                                + '%'
+                            );
+
+
+                        var hto =
+                            Math.max(
+                                0,
+                                Math.min(
+                                    100,
+                                    lastRow["hto"]
+                                )
+                            );
+
+                        $('#barhto')
+                            .css(
+                                'width',
+                                hto + '%'
+                            );
+
+                        $('#htoValue')
+                            .text(
+                                hto.toFixed(0)
+                                + '%'
+                            );
+
+
+                        /* =====================================
+                           UTILIZATION
+                        ===================================== */
+
+                        if (
+
+                            lastRow["utili"] == 0 ||
+                            lastRow["utili"] == -1111 ||
+                            lastRow["utili"] == -2222 ||
+                            isNaN(lastRow["utili"])
+
+                        ) {
+
+                            $('#guageUtilization')
+                                .hide();
+
+                            $('#txtutil')
+                                .text('-');
+
+                        } else {
+
+                            $('#guageUtilization')
+                                .show();
+
+                            gutil.refresh(
+                                lastRow["utili"]
+                            );
+
+                            $('#txtutil')
+                                .text(
+                                    lastRow["utili"]
+                                        .toFixed(0)
+                                    + '%'
+                                );
+                        }
+
+
+                        /* =====================================
+                           SHRINKAGE
+                        ===================================== */
+
+                        if (
+
+                            lastRow["shri"] == -1111 ||
+                            lastRow["shri"] == -2222 ||
+                            isNaN(lastRow["shri"])
+
+                        ) {
+
+                            gaugeshr.refresh(0);
+
+                        } else {
+
+                            if (
+                                lastRow["shri"] > 10
+                            ) {
+
+                                gaugeshr.config.levelColors =
+                                    ['#E91E63'];
+
+                            } else {
+
+                                gaugeshr.config.levelColors =
+                                    ['#a9d70b'];
+                            }
+
+
+                            gaugeshr.refresh(
+                                lastRow["shri"]
+                            );
+                        }
+
+
+                        /* =====================================
+                           UPDATE CARD VALUES
+                        ===================================== */
+
+                        $('#txtOTF')
+                            .text(
+                                lastRow["otf"]
+                                    .toFixed(0)
+                                + '%'
+                            );
+
+                        $('#txtHTF')
+                            .text(
+                                lastRow["htf"]
+                                    .toFixed(0)
+                                + '%'
+                            );
+
+                        $('#txtHTS')
+                            .text(
+                                lastRow["hts"]
+                                    .toFixed(0)
+                                + '%'
+                            );
+
+                        $('#txtHTO')
+                            .text(
+                                lastRow["hto"]
+                                    .toFixed(0)
+                                + '%'
+                            );
+
+                        $('#txtShrinkage')
+                            .text(
+                                lastRow["shri"]
+                                    .toFixed(2)
+                                + '%'
+                            );
+
+                        $('#txtoffered')
+                            .text(
+                                numberWithCommas(
+                                    lastRow["offered"]
+                                        .toFixed(0)
+                                )
+                            );
+
+                        $('#txthandled')
+                            .text(
+                                numberWithCommas(
+                                    lastRow["handled"]
+                                        .toFixed(0)
+                                )
+                            );
+
+
+                        if (
+
+                            lastRow["attr"] == 0 ||
+                            lastRow["attr"] == -1111 ||
+                            lastRow["attr"] == -2222
+
+                        ) {
+
+                            $('#txtattr')
+                                .text('-');
+
+                        } else {
+
+                            $('#txtattr')
+                                .text(
+                                    lastRow["attr"]
+                                        .toFixed(1)
+                                    + '%'
+                                );
+                        }
+
+
+                        /* =====================================
+                           LAST MONTH COMPARISON
+                        ===================================== */
+
+                        if (previousRow) {
+
+                            updateComparison(
+                                "compareOffered",
+                                lastRow["offered"],
+                                previousRow["offered"]
+                            );
+
+                            updateComparison(
+                                "compareHandled",
+                                lastRow["handled"],
+                                previousRow["handled"]
+                            );
+
+                            updateComparison(
+                                "compareOTF",
+                                lastRow["otf"],
+                                previousRow["otf"]
+                            );
+
+                            updateComparison(
+                                "compareHTF",
+                                lastRow["htf"],
+                                previousRow["htf"]
+                            );
+
+                            updateComparison(
+                                "compareHTS",
+                                lastRow["hts"],
+                                previousRow["hts"]
+                            );
+
+                            updateComparison(
+                                "compareHTO",
+                                lastRow["hto"],
+                                previousRow["hto"]
+                            );
+
+                            updateComparison(
+                                "compareShrinkage",
+                                lastRow["shri"],
+                                previousRow["shri"]
+                            );
+
+                            updateComparison(
+                                "compareUtilization",
+                                lastRow["utili"],
+                                previousRow["utili"]
+                            );
+
+                            updateComparison(
+                                "compareAttrition",
+                                lastRow["attr"],
+                                previousRow["attr"]
+                            );
+
+                        } else {
+
+                            $(".monthly-comparison")
+                                .html(
+                                    "<span class='comparison-neutral'>"
+                                    + "→ No Previous Data"
+                                    + "</span>"
+                                );
+                        }
+
+
+                        /* =====================================
+                           STAFFING FORECAST GRAPH DATA
+                        ===================================== */
+
+                        if (
+
+                            response
+                                .data
+                                .executiveWeekStaffMonth &&
+
+                            response
+                                .data
+                                .executiveWeekStaffMonth
+                                .length >= 3 &&
+
+                            volumeperChart
+
+                        ) {
+
+                            volumeperChart
+                                .data
+                                .labels = [
+
+                                    response
+                                        .data
+                                        .executiveWeekStaffMonth[0]
+                                        .month,
+
+                                    response
+                                        .data
+                                        .executiveWeekStaffMonth[1]
+                                        .month,
+
+                                    response
+                                        .data
+                                        .executiveWeekStaffMonth[2]
+                                        .month
+                                ];
+
+
+                            volumeperChart
+                                .data
+                                .datasets[0]
+                                .data = [
+
+                                    lastRow["m1"],
+
+                                    lastRow["m2"],
+
+                                    lastRow["m3"]
+                                ];
+
+
+                            volumeperChart.update();
+                        }
+                    }
+
+
+                    /* =====================================
+                       NARRATION
+                    ===================================== */
+
+                    var strhtml = "";
+
+
+                    if (
+                        response.data.executiveWeekNarration
+                    ) {
+
+                        for (
+
+                            var i = 0;
+
+                            i <
+                            response
+                                .data
+                                .executiveWeekNarration
+                                .length;
+
+                            i++
+
+                        ) {
+
+                            strhtml =
+                                strhtml
+                                + "<li>"
+                                + "<div class='block'>"
+                                + "<div class='block_content'>"
+
+                                + "<h2 class='title'>"
+
+                                + "<a>"
+
+                                + response
+                                    .data
+                                    .executiveWeekNarration[i]
+                                    .header
+
+                                + "</a>"
+
+                                + "</h2>";
+
+
+                            var points = "";
+
+
+                            for (
+
+                                var j = 0;
+
+                                j <
+                                response
+                                    .data
+                                    .executiveWeekNarration[i]
+                                    .points
+                                    .length;
+
+                                j++
+
+                            ) {
+
+                                points =
+                                    points
+                                    + "<p class='excerpt'>"
+
+                                    + "<i class='fa fa-hand-o-right icon-sm icon-success'></i> "
+
+                                    + response
+                                        .data
+                                        .executiveWeekNarration[i]
+                                        .points[j]
+                                        .point
+
+                                    + "</p>";
+                            }
+
+
+                            strhtml =
+                                strhtml
+                                + points
+
+                                + "</div>"
+                                + "</div>"
+                                + "</li>";
+                        }
+                    }
+
+
+                    $("#panelContent")
+                        .append(strhtml);
+                }
+        });
+    }
+
+
+    /* =====================================================
+       TABLE DEFAULT VALUE
+    ===================================================== */
+
+    function tabledefaultValue(value) {
+
+        if (value == "-1111") {
+
+            return "-";
+
+        } else if (
+            value == "-2222"
+        ) {
+
+            return "NA";
+
+        } else {
+
+            return value + '%';
+        }
+    }
+
+
+    /* =====================================================
+       CONDITIONAL FORMATTING
+    ===================================================== */
+
+    function conditinalformating(
+        metricValue,
+        metricTarget,
+        isless
+    ) {
+
+        if (
+            metricValue == "-1111"
+        ) {
+
+            return "<span>-</span>";
+
+        } else if (
+            metricValue == "-2222"
+        ) {
+
+            return "<span>NA</span>";
+
+        } else if (
+            isless
+        ) {
+
+            if (
+                metricValue * 1
+                < metricTarget
+            ) {
+
+                return "<span style='color:#FF0000' title='Target:"
+                    + metricTarget
+                    + "%'>"
+                    + metricValue
+                    + "%</span>";
+
+            } else {
+
+                return "<span title='Target:"
+                    + metricTarget
+                    + "%'>"
+                    + metricValue
+                    + "%</span>";
+            }
+
+        } else {
+
+            if (
+                metricValue
+                > metricTarget
+            ) {
+
+                return "<span style='color:#FF0000' title='Target:"
+                    + metricTarget
+                    + "%'>"
+                    + metricValue
+                    + "%</span>";
+
+            } else {
+
+                return "<span title='Target:"
+                    + metricTarget
+                    + "%'>"
+                    + metricValue
+                    + "%</span>";
+            }
+        }
+    }
+
+
+    /* =====================================================
+       NUMBER WITH COMMAS
+    ===================================================== */
+
+    function numberWithCommas(x) {
+
+        return x
+            .toString()
+            .replace(
+                /\B(?=(\d{3})+(?!\d))/g,
+                ","
+            );
+    }
+
+
+    /* =====================================================
+       INIT
+    ===================================================== */
+
+    function Init() {
+
+
+        $('#labVersionName')
+            .text('Overall-India');
+
+
+        shrReport = [];
+
+        programView = [];
+
+
+        selectedCard =
+            [{
+                type: 'Account',
+                header: '',
+                source: ''
+            }];
+
+
+        $('#btnShowDetail')
+            .html(
+                'Account Detail...'
+            );
+
+
+        $('#panleChartView')
+            .css(
+                'display',
+                'none'
+            );
+
+
+        $(".scrolling-wrapper")
+            .empty();
+
+
+        /* =====================================
+           RESET STAFFING FORECAST CHART
+        ===================================== */
+
+        if (volumeperChart) {
+
+            volumeperChart
+                .data
+                .labels = [];
+
+
+            volumeperChart
+                .data
+                .datasets[0]
+                .data = [];
+
+
+            volumeperChart.update();
+        }
+
+
+        UpdateWeeklySummary();
+
+
+        selectedCard =
+            [{
+                type: 'Account',
+                header: 'All',
+                source: 'otf'
+            }];
+
+
+        if (
+            typeof UpdateWeeklyProgramView === "function"
+        ) {
+
+            UpdateWeeklyProgramView(
+                "otf"
+            );
+        }
+    }
+
+
+    /* =====================================================
+       INITIAL LOAD
+    ===================================================== */
+
+    Init();
+
+});
+
+
+
+
+/* =========================================================
+   MONTHLY COMPARISON
+========================================================= */
+
+.monthly-comparison {
+    margin-top: 14px;
+    min-height: 34px;
+    display: flex;
+    align-items: center;
+}
+
+
+.monthly-comparison span {
+
+    display: inline-flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 6px;
+
+    padding: 7px 13px;
+
+    border-radius: 8px;
+
+    font-size: 13px;
+
+    font-weight: 600;
+
+    line-height: 1;
+
+    white-space: nowrap;
+
+    transition:
+        transform 0.25s ease,
+        opacity 0.25s ease;
+}
+
+
+.monthly-comparison span:hover {
+
+    transform:
+        translateY(-1px);
+}
+
+
+/* =========================================================
+   INCREASE
+========================================================= */
+
+.comparison-up {
+
+    color:
+        #20e6a0;
+
+    background:
+        rgba(32, 230, 160, 0.12);
+
+    border:
+        1px solid
+        rgba(32, 230, 160, 0.18);
+
+    box-shadow:
+        0 0 15px
+        rgba(32, 230, 160, 0.05);
+}
+
+
+/* =========================================================
+   DECREASE
+========================================================= */
+
+.comparison-down {
+
+    color:
+        #ff5470;
+
+    background:
+        rgba(255, 84, 112, 0.12);
+
+    border:
+        1px solid
+        rgba(255, 84, 112, 0.18);
+
+    box-shadow:
+        0 0 15px
+        rgba(255, 84, 112, 0.05);
+}
+
+
+/* =========================================================
+   NEUTRAL
+========================================================= */
+
+.comparison-neutral {
+
+    color:
+        #aeb9ce;
+
+    background:
+        rgba(174, 185, 206, 0.08);
+
+    border:
+        1px solid
+        rgba(174, 185, 206, 0.12);
+}
+
+
+/* =========================================================
+   LIGHT THEME
+========================================================= */
+
+body.light .comparison-up {
+
+    color:
+        #079b68;
+
+    background:
+        rgba(32, 230, 160, 0.14);
+}
+
+
+body.light .comparison-down {
+
+    color:
+        #dc3152;
+
+    background:
+        rgba(255, 84, 112, 0.12);
+}
+
+
+body.light .comparison-neutral {
+
+    color:
+        #68738a;
+
+    background:
+        rgba(104, 115, 138, 0.10);
+
+}
+
+
+
+<div id="compareOffered" class="monthly-comparison"></div>
+<div id="compareHandled" class="monthly-comparison"></div>
+<div id="compareOTF" class="monthly-comparison"></div>
+<div id="compareHTF" class="monthly-comparison"></div>
+<div id="compareHTS" class="monthly-comparison"></div>
+<div id="compareHTO" class="monthly-comparison"></div>
+<div id="compareShrinkage" class="monthly-comparison"></div>
+<div id="compareUtilization" class="monthly-comparison"></div>
+<div id="compareAttrition" class="monthly-comparison"></div>
