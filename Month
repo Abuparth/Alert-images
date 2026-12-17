@@ -9,3 +9,21 @@
         </option>
     }
 </select>
+
+
+
+@{
+    string currentMonth = DateTime.Now.ToString("MMM-yyyy");
+}
+
+<select id="cmbMonth">
+    <option value="">Select Month</option>
+
+    @for (int i = 0; i < Model.MonthYear.Count; i++)
+    {
+        <option value="@Model.MonthYearID[i]"
+                selected="@(Model.MonthYear[i] == currentMonth ? "selected" : null)">
+            @Model.MonthYear[i]
+        </option>
+    }
+</select>
