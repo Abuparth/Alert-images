@@ -1,0 +1,376 @@
+
+<!-- AI DATA ASSISTANT -->
+<button type="button"
+        class="ai-assistant-button"
+        onclick="toggleAIAssistant()">
+    ✦ AI Data Assistant
+</button>
+
+<div id="aiChatWindow" class="ai-chat-window">
+
+    <div class="ai-chat-header">
+        <div>
+            <h3>✦ AI Data Assistant</h3>
+            <small>Ask questions about your pivot report</small>
+        </div>
+        <button type="button" onclick="toggleAIAssistant()">×</button>
+    </div>
+
+    <div id="aiChatMessages" class="ai-chat-messages">
+        <div class="ai-message ai-bot">
+            Hello! I can analyze your dashboard data.
+
+            Try asking:
+            - Which agent handled the highest calls?
+            - What is the average AHT?
+            - Compare Sales and Support.
+            - Give me report insights.
+        </div>
+    </div>
+
+    <div class="ai-quick-questions">
+        <button type="button"
+                onclick="askAIQuickQuestion('Give me a summary of this report.')">
+            Report Summary
+        </button>
+
+        <button type="button"
+                onclick="askAIQuickQuestion('Which agent handled the highest calls?')">
+            Top Agent
+        </button>
+
+        <button type="button"
+                onclick="askAIQuickQuestion('Analyze occupancy and AHT.')">
+            Performance
+        </button>
+    </div>
+
+    <div class="ai-chat-input">
+        <textarea id="aiQuestion"
+                  rows="1"
+                  placeholder="Ask anything about your data..."
+                  onkeydown="handleAIEnter(event)"></textarea>
+
+        <button type="button"
+                id="aiSendButton"
+                onclick="sendAIQuestion()">➤</button>
+    </div>
+
+    <div class="ai-chat-footer">
+        AI-generated results should be verified against source data.
+    </div>
+
+</div>
+
+
+
+
+
+
+/* =====================================
+   AI ASSISTANT - MATCH EXISTING THEME
+===================================== */
+
+.ai-assistant-button {
+    position: fixed;
+    right: 25px;
+    bottom: 25px;
+    z-index: 99990;
+    background: linear-gradient(110deg, #8739ff, #b438ff);
+    color: #fff;
+    border: 0;
+    border-radius: 30px;
+    padding: 13px 20px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 5px 20px rgba(180,56,255,.4);
+}
+
+.ai-chat-window {
+    display: none;
+    position: fixed;
+    right: 25px;
+    bottom: 85px;
+    width: 390px;
+    max-width: calc(100vw - 30px);
+    height: 540px;
+    max-height: calc(100vh - 110px);
+    z-index: 99991;
+    flex-direction: column;
+    overflow: hidden;
+    background: #0a1634;
+    color: #edf2ff;
+    border: 1px solid #6544a8;
+    border-radius: 14px;
+    box-shadow: 0 10px 40px rgba(0,0,0,.5);
+}
+
+.ai-chat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px;
+    background: linear-gradient(110deg,#39216e,#713cff);
+}
+
+.ai-chat-header h3 {
+    margin: 0 0 5px;
+    font-size: 16px;
+}
+
+.ai-chat-header small {
+    color: #ded2ff;
+    font-size: 11px;
+}
+
+.ai-chat-header button {
+    border: 0;
+    background: transparent;
+    color: white;
+    font-size: 26px;
+    cursor: pointer;
+}
+
+.ai-chat-messages {
+    flex: 1;
+    min-height: 0;
+    padding: 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.ai-message {
+    padding: 11px 13px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.ai-bot {
+    align-self: flex-start;
+    max-width: 95%;
+    background: #192c50;
+}
+
+.ai-user {
+    align-self: flex-end;
+    max-width: 90%;
+    background: #713cff;
+}
+
+.ai-quick-questions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 9px;
+    border-top: 1px solid #263d68;
+}
+
+.ai-quick-questions button {
+    padding: 6px 9px;
+    border: 1px solid #354c78;
+    border-radius: 15px;
+    background: #192c50;
+    color: #70e4ff;
+    font-size: 10px;
+    cursor: pointer;
+}
+
+.ai-chat-input {
+    display: flex;
+    gap: 8px;
+    padding: 12px;
+    border-top: 1px solid #263d68;
+}
+
+.ai-chat-input textarea {
+    flex: 1;
+    min-width: 0;
+    resize: none;
+    padding: 10px;
+    border: 1px solid #354c78;
+    border-radius: 8px;
+    outline: none;
+    background: #101f43;
+    color: white;
+    font-family: inherit;
+}
+
+.ai-chat-input button {
+    width: 43px;
+    border: 0;
+    border-radius: 8px;
+    background: #8739ff;
+    color: white;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.ai-chat-input button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.ai-chat-footer {
+    padding: 7px;
+    text-align: center;
+    color: #91a0bf;
+    font-size: 9px;
+}
+
+.ai-typing {
+    padding: 5px;
+    color: #00cfff;
+    font-size: 12px;
+}
+
+@media(max-width: 500px) {
+    .ai-assistant-button {
+        right: 15px;
+        bottom: 15px;
+    }
+
+    .ai-chat-window {
+        right: 15px;
+        bottom: 75px;
+        width: calc(100vw - 30px);
+    }
+}
+
+
+
+
+
+/* =====================================
+   AI DATA ASSISTANT
+===================================== */
+
+// Keep this synchronized with pivot data
+let dashboardData = sampleData;
+
+// Open or close AI chat
+function toggleAIAssistant() {
+
+    const chat = document.getElementById("aiChatWindow");
+
+    chat.style.display =
+        chat.style.display === "flex" ? "none" : "flex";
+}
+
+// Add a chat message safely
+function addAIMessage(message, type) {
+
+    const messages = document.getElementById("aiChatMessages");
+
+    const div = document.createElement("div");
+
+    div.className = "ai-message " + type;
+    div.textContent = message;
+
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+}
+
+// Quick question buttons
+function askAIQuickQuestion(question) {
+
+    document.getElementById("aiQuestion").value = question;
+
+    sendAIQuestion();
+}
+
+// Enter to send, Shift + Enter for a new line
+function handleAIEnter(event) {
+
+    if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        sendAIQuestion();
+    }
+}
+
+// Send question to ASP.NET API
+async function sendAIQuestion() {
+
+    const input = document.getElementById("aiQuestion");
+    const sendButton = document.getElementById("aiSendButton");
+
+    const question = input.value.trim();
+
+    if (!question || sendButton.disabled) return;
+
+    if (!Array.isArray(dashboardData) || dashboardData.length === 0) {
+        addAIMessage("No dashboard data is available.", "ai-bot");
+        return;
+    }
+
+    addAIMessage(question, "ai-user");
+
+    input.value = "";
+    sendButton.disabled = true;
+
+    const messages = document.getElementById("aiChatMessages");
+
+    const typing = document.createElement("div");
+    typing.className = "ai-typing";
+    typing.textContent = "AI is analyzing your dashboard...";
+
+    messages.appendChild(typing);
+    messages.scrollTop = messages.scrollHeight;
+
+    try {
+
+        const response = await fetch("/api/AI/Ask", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            },
+
+            body: JSON.stringify({
+                question: question,
+                dashboardData: dashboardData
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                result.message || "AI API request failed."
+            );
+        }
+
+        addAIMessage(
+            result.answer || "No answer was returned.",
+            "ai-bot"
+        );
+
+    }
+    catch (error) {
+
+        console.error("AI Assistant Error:", error);
+
+        addAIMessage(
+            "Unable to connect to AI Assistant. " + error.message,
+            "ai-bot"
+        );
+
+    }
+    finally {
+
+        typing.remove();
+        sendButton.disabled = false;
+        input.focus();
+    }
+}
+
+
+
+dashboardData = data;
+
