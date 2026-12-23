@@ -1,0 +1,1628 @@
+<!DOCTYPE html>
+
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="utf-8" />
+    <title></title>
+    <link rel="stylesheet" href="https://cdn.webdatarocks.com/latest/webdatarocks.min.css" />
+
+    <!--<link rel="stylesheet" href="@Url.Content("/Content/pivot-grid.css")" />-->
+</head>
+<body>
+  
+
+    <div class="pivot-page">
+
+        <!-- PAGE HEADER -->
+        <!--<div class="pivot-header">
+            <div>
+                <h2><i class="fa fa-table"></i> Pivot Analytics</h2>
+                <p>Explore, analyse and visualize data</p>
+            </div>
+
+            <div class="header-actions">
+                <button class="pivot-btn secondary"
+                        onclick="expandPivot()">
+                    <i class="fa fa-expand"></i> Expand All
+                </button>
+
+                <button class="pivot-btn secondary"
+                        onclick="collapsePivot()">
+                    <i class="fa fa-compress"></i> Collapse All
+                </button>
+
+                <button class="pivot-btn primary"
+                        onclick="exportPivot()">
+                    <i class="fa fa-file-excel"></i> Export Excel
+                </button>
+            </div>
+        </div>-->
+
+        <!-- SUMMARY CARDS -->
+        <!--<div class="pivot-cards">
+
+            <div class="pivot-card">
+                <div class="card-icon purple">
+                    <i class="fa fa-users"></i>
+                </div>
+                <div>
+                    <span>Total Agents</span>
+                    <h3 id="totalAgents">--</h3>
+                </div>
+            </div>
+
+            <div class="pivot-card">
+                <div class="card-icon cyan">
+                    <i class="fa fa-phone"></i>
+                </div>
+                <div>
+                    <span>Total Calls</span>
+                    <h3 id="totalCalls">--</h3>
+                </div>
+            </div>
+
+            <div class="pivot-card">
+                <div class="card-icon pink">
+                    <i class="fa fa-clock"></i>
+                </div>
+                <div>
+                    <span>Average AHT</span>
+                    <h3 id="averageAHT">--</h3>
+                </div>
+            </div>
+
+            <div class="pivot-card">
+                <div class="card-icon yellow">
+                    <i class="fa fa-chart-line"></i>
+                </div>
+                <div>
+                    <span>Occupancy</span>
+                    <h3 id="averageOccupancy">--</h3>
+                </div>
+            </div>
+
+        </div>-->
+
+
+        <!-- FORMULA MODAL -->
+        <div id="formulaModal" class="formula-overlay">
+
+            <div class="formula-box">
+
+                <div class="formula-header">
+                    <h3><i class="fa fa-calculator"></i> Create Calculated Field</h3>
+                    <button onclick="closeFormulaModal()">×</button>
+                </div>
+
+                <div class="formula-body">
+
+                    <label>Field Name</label>
+                    <input type="text" id="formulaName"
+                           placeholder="Example: Occupancy %" />
+
+                    <label>Select Formula</label>
+                    <select id="formulaType" onchange="selectFormula()">
+                        <option value="">Custom Formula</option>
+                        <option value="aht">AHT</option>
+                        <option value="occupancy">Occupancy %</option>
+                        <option value="shrinkage">Shrinkage %</option>
+                        <option value="productivity">Agent Productivity</option>
+                    </select>
+
+                    <label>Formula Expression</label>
+                    <textarea id="formulaExpression"
+                              placeholder="Example: CallsHandled / TotalAgents"
+                              rows="4"></textarea>
+
+                    <div class="formula-help">
+                        Available fields:
+                        <span onclick="insertField('CallsHandled')">CallsHandled</span>
+                        <span onclick="insertField('AHT')">AHT</span>
+                        <span onclick="insertField('Occupancy')">Occupancy</span>
+                    </div>
+
+                    <div id="formulaError"></div>
+
+                </div>
+
+                <div class="formula-footer">
+                    <button class="pivot-btn secondary"
+                            onclick="closeFormulaModal()">
+                        Cancel
+                    </button>
+
+                    <button class="pivot-btn primary"
+                            onclick="addCalculatedField()">
+                        Save Formula
+                    </button>
+                </div>
+
+            </div>
+        </div>
+        <!-- PIVOT GRID PANEL -->
+        <div class="pivot-panel">
+
+            <div class="panel-heading">
+                <div>
+                    <h3>Interactive Pivot Grid</h3>
+                    <!--<small>Drag fields to Rows, Columns, Values and Filters</small>-->
+                </div>
+
+                <span class="live-indicator">
+                    <span></span> Analytics
+                </span>
+            </div>
+
+            <div class="pivot-toolbar">
+
+                <div class="toolbar-left">
+                    <button class="pivot-btn secondary"
+                            onclick="openFieldList()">
+                        <i class="fa fa-sliders"></i> Fields
+                    </button>
+
+                    <button class="pivot-btn secondary"
+                            onclick="resetPivot()">
+                        <i class="fa fa-refresh"></i> Reset
+                    </button>
+
+                    <!-- CALCULATED FIELD BUTTON -->
+                    <button class="pivot-btn primary"
+                            onclick="openFormulaModal()">
+                        <i class="fa fa-calculator"></i>
+                        Calculated Field
+                    </button>
+                </div>
+
+                <div class="toolbar-right">
+                    <label for="chartType">Chart View</label>
+
+                    <select id="chartType" onchange="changeChart()">
+                        <option value="column">Column Chart</option>
+                        <option value="bar">Bar Chart</option>
+                        <option value="line">Line Chart</option>
+                        <option value="pie">Pie Chart</option>
+                    </select>
+                </div>
+
+            </div>
+            <!--<button onclick="hidePivotColumn('Total Calls')">
+                Hide Total Calls
+            </button>
+
+            <button onclick="unhidePivotColumn('Total Calls')">
+                Unhide Total Calls
+            </button>
+
+            <button onclick="unhideAllPivotColumns()">
+                Unhide All Columns
+            </button>-->
+            <div id="pivotContainer"></div>
+
+        </div>
+
+        <!-- CHART PANEL -->
+        <div class="pivot-panel chart-panel">
+
+            <div class="panel-heading">
+                <div>
+                    <h3>Visual Analytics</h3>
+                    <small>Chart updates when pivot data changes</small>
+                </div>
+            </div>
+
+            <div id="pivotChart"></div>
+
+        </div>
+
+    </div>
+
+    <style>
+
+        :root {
+            --pivot-bg: #050d24;
+            --pivot-panel: #0a1634;
+            --pivot-panel2: #0d1b3d;
+            --pivot-border: rgba(255,255,255,.09);
+            --pivot-purple: #b438ff;
+            --pivot-cyan: #00cfff;
+            --pivot-text: #edf2ff;
+            --pivot-muted: #91a0bf;
+        }
+
+        .pivot-page {
+            background: var(--pivot-bg);
+            color: var(--pivot-text);
+            min-height: 100vh;
+            padding: 24px;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .pivot-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+            .pivot-header h2 {
+                font-size: 25px;
+                font-weight: 700;
+                margin: 0 0 7px;
+            }
+
+                .pivot-header h2 i {
+                    color: var(--pivot-cyan);
+                    margin-right: 8px;
+                }
+
+            .pivot-header p {
+                color: var(--pivot-muted);
+                margin: 0;
+                font-size: 13px;
+            }
+
+        .header-actions,
+        .toolbar-left,
+        .toolbar-right {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .pivot-btn {
+            border: 1px solid var(--pivot-border);
+            border-radius: 8px;
+            padding: 6px 15px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: .2s ease;
+        }
+
+            .pivot-btn:hover {
+                transform: translateY(-2px);
+                filter: brightness(1.15);
+            }
+
+            .pivot-btn.primary {
+                background: linear-gradient(110deg, #8739ff, #b438ff);
+                color: white;
+                border: 0;
+            }
+
+            .pivot-btn.secondary {
+                background: var(--pivot-panel2);
+                color: var(--pivot-text);
+            }
+
+        .pivot-cards {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        .pivot-card {
+            background: linear-gradient(135deg, #0d1b3d, #111f45);
+            border: 1px solid var(--pivot-border);
+            border-radius: 12px;
+            padding: 19px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            min-width: 0;
+        }
+
+            .pivot-card span {
+                color: var(--pivot-muted);
+                font-size: 12px;
+            }
+
+            .pivot-card h3 {
+                margin: 7px 0 0;
+                font-size: 23px;
+                font-weight: 700;
+            }
+
+        .card-icon {
+            height: 45px;
+            width: 45px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            font-size: 19px;
+            flex-shrink: 0;
+        }
+
+            .card-icon.purple {
+                background: rgba(180,56,255,.16);
+                color: #c46aff;
+            }
+
+            .card-icon.cyan {
+                background: rgba(0,207,255,.13);
+                color: var(--pivot-cyan);
+            }
+
+            .card-icon.pink {
+                background: rgba(255,50,148,.14);
+                color: #ff3294;
+            }
+
+            .card-icon.yellow {
+                background: rgba(255,202,58,.13);
+                color: #ffca3a;
+            }
+
+        .pivot-panel {
+            background: var(--pivot-panel);
+            border: 1px solid var(--pivot-border);
+            border-radius: 13px;
+            margin-bottom: 22px;
+            overflow: hidden;
+        }
+
+        .panel-heading {
+            padding: 3px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--pivot-border);
+        }
+
+            .panel-heading h3 {
+                font-size: 16px;
+                font-weight: 700;
+                margin: 0 0 6px;
+            }
+
+            .panel-heading small {
+                font-size: 11px;
+                color: var(--pivot-muted);
+            }
+
+        .live-indicator {
+            color: #55e5ac;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+            .live-indicator span {
+                height: 7px;
+                width: 7px;
+                background: #55e5ac;
+                border-radius: 50%;
+                box-shadow: 0 0 8px #55e5ac;
+            }
+
+        .pivot-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 3px 20px;
+            background: #0c1938;
+            border-bottom: 1px solid var(--pivot-border);
+        }
+
+        .toolbar-right label {
+            color: var(--pivot-muted);
+            font-size: 12px;
+        }
+
+        .toolbar-right select {
+            background: #101f43;
+            color: white;
+            border: 1px solid var(--pivot-border);
+            border-radius: 7px;
+            padding: 9px 12px;
+            outline: none;
+        }
+
+        /* WebDataRocks container */
+        #pivotContainer {
+            min-height: 520px;
+            width: 100%;
+            padding: 12px;
+            background: #0a1634;
+            color: #fff;
+            overflow: auto;
+        }
+
+            /* PREMIUM NEON HEADER */
+            #pivotContainer .wdr-header {
+                background: linear-gradient( 135deg, #182751 0%, #29204f 55%, #192d50 100% ) !important;
+                color: #70e4ff !important;
+                font-size: 12px !important;
+                font-weight: 700 !important;
+                letter-spacing: .4px;
+                border: 1px solid rgba(112,228,255,.18) !important;
+                padding: 12px 10px !important;
+                text-transform: capitalize;
+            }
+
+                /* HEADER HOVER */
+                #pivotContainer .wdr-header:hover {
+                    background: linear-gradient( 135deg,#30205d,#123d60 ) !important;
+                    color: #ffffff !important;
+                }
+
+            /* ROW HEADER */
+            #pivotContainer .wdr-header-r {
+                background: #111e3d !important;
+                color: #d5c5ff !important;
+                font-weight: 600 !important;
+                border-color: #293c62 !important;
+            }
+
+            /* DATA CELLS */
+            #pivotContainer .wdr-cell {
+                background: #0c1935 !important;
+                color: #e2eaff !important;
+                border-color: rgba(112,228,255,.10) !important;
+                padding: 10px !important;
+                font-size: 12px !important;
+            }
+
+            /* TOTAL ROW */
+            #pivotContainer .wdr-total {
+                background: #172b4e !important;
+                color: #00d9ff !important;
+                font-weight: 700 !important;
+            }
+
+            /* GRAND TOTAL */
+            #pivotContainer .wdr-grand-total {
+                background: linear-gradient( 90deg,#25204c,#153653 ) !important;
+                color: #70e4ff !important;
+                font-weight: 600 !important;
+                border-top: 2px solid #a34aff !important;
+            }
+
+            /* GRID OUTER BORDER */
+            #pivotContainer .wdr-grid-layout {
+                border: 1px solid rgba(112,228,255,.13) !important;
+                border-radius: 9px;
+                overflow: hidden;
+            }
+
+        /* Chart */
+        .chart-panel {
+            padding-bottom: 15px;
+        }
+
+        #pivotChart {
+            height: 370px;
+            padding: 18px;
+            width: 100%;
+        }
+
+        /* WebDataRocks theme overrides */
+        #pivotContainer .wdr-ui {
+            font-family: 'Segoe UI', sans-serif !important;
+        }
+
+        #pivotContainer .wdr-toolbar-wrapper {
+            background: #0d1b3d !important;
+        }
+
+        #pivotContainer .wdr-grid-layout,
+        #pivotContainer .wdr-sheet,
+        #pivotContainer .wdr-grid-view {
+            background: #0a1634 !important;
+        }
+
+        @media(max-width: 1100px) {
+            .pivot-cards {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media(max-width: 650px) {
+            .pivot-page {
+                padding: 12px;
+            }
+
+            .pivot-cards {
+                grid-template-columns: 1fr;
+            }
+
+            .pivot-header {
+                align-items: flex-start;
+            }
+
+            .header-actions {
+                width: 100%;
+            }
+
+            .pivot-btn {
+                flex: 1;
+            }
+
+            .pivot-toolbar {
+                align-items: flex-start;
+            }
+
+            #pivotContainer {
+                min-height: 450px;
+            }
+
+            #pivotChart {
+                height: 300px;
+            }
+        }
+
+        .formula-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 99999;
+            background: rgba(0,0,0,.75);
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+        }
+
+        .formula-box {
+            width: 100%;
+            max-width: 520px;
+            background: #0a1634;
+            border: 1px solid rgba(255,255,255,.12);
+            border-radius: 14px;
+            color: #edf2ff;
+            overflow: hidden;
+        }
+
+        .formula-header,
+        .formula-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 17px 20px;
+            border-bottom: 1px solid rgba(255,255,255,.1);
+        }
+
+            .formula-header h3 {
+                font-size: 17px;
+                margin: 0;
+            }
+
+                .formula-header h3 i {
+                    color: #00cfff;
+                }
+
+            .formula-header button {
+                background: none;
+                border: 0;
+                color: white;
+                font-size: 25px;
+                cursor: pointer;
+            }
+
+        .formula-body {
+            padding: 20px;
+        }
+
+            .formula-body label {
+                display: block;
+                color: #aab8d5;
+                font-size: 12px;
+                margin: 12px 0 7px;
+            }
+
+            .formula-body input,
+            .formula-body select,
+            .formula-body textarea {
+                width: 100%;
+                padding: 11px;
+                background: #101f43;
+                border: 1px solid #293b60;
+                border-radius: 7px;
+                color: white;
+                outline: none;
+            }
+
+            .formula-body textarea {
+                resize: vertical;
+            }
+
+        .formula-help {
+            margin-top: 13px;
+            font-size: 11px;
+            color: #91a0bf;
+        }
+
+            .formula-help span {
+                display: inline-block;
+                padding: 5px 8px;
+                margin: 5px 3px 0 0;
+                border-radius: 5px;
+                background: #192c50;
+                color: #00cfff;
+                cursor: pointer;
+            }
+
+        .formula-footer {
+            border-top: 1px solid rgba(255,255,255,.1);
+            border-bottom: 0;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        #formulaError {
+            color: #ff6b8a;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+
+        /* =====================================
+   WEBDATAROCKS PREMIUM TOOLBAR
+===================================== */
+
+        #pivotContainer #wdr-toolbar-wrapper {
+            background: linear-gradient(135deg, #0a1634, #101f45) !important;
+            border: 1px solid #263d68 !important;
+            border-bottom: 2px solid #b438ff !important;
+            border-radius: 12px 12px 0 0 !important;
+            /*padding: 10px 14px !important;*/
+            min-height: 53px !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 8px !important;
+            box-shadow: 0 5px 20px rgba(0,0,0,.25) !important;
+        }
+
+            /* Toolbar buttons */
+            #pivotContainer #wdr-toolbar-wrapper a.wdr-ui-btn {
+                /*color: #dce8ff !important;*/
+                background: rgba(255,255,255,.045) !important;
+                border: 1px solid rgba(125,155,210,.20) !important;
+                border-radius: 9px !important;
+                padding: 8px 13px !important;
+                margin: 0 3px !important;
+                min-height: 42px !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                gap: 7px !important;
+                font-size: 13px !important;
+                font-weight: 600 !important;
+                text-decoration: none !important;
+                transition: all .25s ease !important;
+            }
+
+                /* Hover effect */
+                #pivotContainer #wdr-toolbar-wrapper a.wdr-ui-btn:hover {
+                    color: #ffffff !important;
+                    background: linear-gradient( 120deg, #713cff, #b438ff ) !important;
+                    border-color: #c16aff !important;
+                    box-shadow: 0 0 14px rgba(180,56,255,.35) !important;
+                    transform: translateY(-2px);
+                }
+
+                /* Icons */
+                #pivotContainer #wdr-toolbar-wrapper a.wdr-ui-btn img,
+                #pivotContainer #wdr-toolbar-wrapper a.wdr-ui-btn svg {
+                    width: 10px !important;
+                    height: 10px !important;
+                    object-fit: contain;
+                }
+
+            /* Dropdown menus */
+            #pivotContainer #wdr-toolbar-wrapper .wdr-ui-menu,
+            #pivotContainer #wdr-toolbar-wrapper ul {
+                background: #101f45 !important;
+                border: 1px solid #354c78 !important;
+                border-radius: 9px !important;
+                box-shadow: 0 10px 25px rgba(0,0,0,.4) !important;
+
+            }
+
+            /* Dropdown text */
+            #pivotContainer #wdr-toolbar-wrapper li,
+            #pivotContainer #wdr-toolbar-wrapper li a {
+                color: #e2eaff !important;
+            }
+
+                /* Dropdown hover */
+                #pivotContainer #wdr-toolbar-wrapper li:hover {
+                    background: #263b68 !important;
+                }
+
+        /* Responsive toolbar */
+        @media(max-width:768px) {
+            #pivotContainer #wdr-toolbar-wrapper {
+                padding: 7px !important;
+                flex-wrap: wrap !important;
+                gap: 5px !important;
+            }
+
+                #pivotContainer #wdr-toolbar-wrapper a.wdr-ui-btn {
+                    padding: 7px 9px !important;
+                    font-size: 11px !important;
+                }
+        }
+
+        #wdr-toolbar-wrapper #wdr-toolbar, #wdr-toolbar-wrapper #wdr-toolbar a, #wdr-toolbar-wrapper #wdr-toolbar div, #wdr-toolbar-wrapper #wdr-toolbar input, #wdr-toolbar-wrapper #wdr-toolbar li, #wdr-toolbar-wrapper #wdr-toolbar p, #wdr-toolbar-wrapper #wdr-toolbar select, #wdr-toolbar-wrapper #wdr-toolbar span, #wdr-toolbar-wrapper #wdr-toolbar table, #wdr-toolbar-wrapper #wdr-toolbar table td, #wdr-toolbar-wrapper #wdr-toolbar table th, #wdr-toolbar-wrapper #wdr-toolbar table tr, #wdr-toolbar-wrapper #wdr-toolbar textarea, #wdr-toolbar-wrapper #wdr-toolbar ul {
+            font-family: Arial, sans-serif;
+            font-size: 11px;
+            color: #888;
+            text-align: left;
+            padding: 0;
+            margin: 0;
+            font-weight: 400;
+            text-shadow: none;
+        }
+
+            #wdr-toolbar-wrapper #wdr-toolbar li {
+                display: inline-block;
+                background: 0 0;
+                vertical-align: top;
+                padding: 0;
+                position: relative;
+                width: 43px;
+            }
+
+                #wdr-toolbar-wrapper #wdr-toolbar li a svg, #wdr-toolbar-wrapper #wdr-toolbar li a svg path {
+                    transform: translateZ(0);
+                    fill: #9d76ff;
+                }
+
+        /* Reduce toolbar icon size */
+        #wdr-toolbar-wrapper img,
+        #wdr-toolbar-wrapper svg,
+        #wdr-toolbar-wrapper .wdr-icon {
+            width: 14px !important;
+            height: 14px !important;
+            max-width: 14px !important;
+            max-height: 14px !important;
+        }
+
+        /* Reduce toolbar button size */
+        #wdr-toolbar-wrapper button,
+        #wdr-toolbar-wrapper a {
+            min-width: 30px !important;
+            min-height: 30px !important;
+            padding: 4px 6px !important;
+        }
+
+        /* Reduce toolbar text */
+        #wdr-toolbar-wrapper {
+            font-size: 11px !important;
+        }
+
+
+            #wdr-toolbar-wrapper #wdr-toolbar a {
+                height: 63px;
+                display: block;
+                text-decoration: none;
+                border: none;
+            }
+
+            #wdr-toolbar-wrapper #wdr-toolbar {
+                width: 100%;
+                height: 50px;
+                list-style: none;
+                /*margin-bottom: 28px;*/
+                background: #fff;
+                white-space: nowrap;
+            }
+
+                #wdr-toolbar-wrapper #wdr-toolbar > .wdr-toolbar-group-right > li > a div.wdr-svg-icon, #wdr-toolbar-wrapper #wdr-toolbar > li > a div.wdr-svg-icon {
+                    position: absolute;
+                    text-align: center;
+                    bottom: 36px;
+                    width: 100%;
+                }
+
+                #wdr-toolbar-wrapper #wdr-toolbar > .wdr-toolbar-group-right > li > a span, #wdr-toolbar-wrapper #wdr-toolbar > li > a span {
+                    position: absolute;
+                    top: 32px;
+                    line-height: 12px;
+                    left: 0;
+                    right: 0;
+                    font-family: sans-serif;
+                    color: #fff2f2;
+                }
+
+        /* Minimize WebDataRocks toolbar height */
+        #wdr-toolbar-wrapper {
+            height: 35px !important;
+            min-height: 35px !important;
+            max-height: 35px !important;
+            /*padding: 2px 8px !important;*/
+            box-sizing: border-box !important;
+            overflow: visible !important;
+        }
+            /* Reduce toolbar button height */
+            /*#wdr-toolbar-wrapper .wdr-toolbar-tab,
+            #wdr-toolbar-wrapper [id^="wdr-tab-"] {
+                height: 29px !important;
+                min-height: 29px !important;
+                padding: 3px 7px !important;
+                line-height: 21px !important;
+                box-sizing: border-box !important;
+            }*/
+
+            /* Reduce icon size */
+            #wdr-toolbar-wrapper img,
+            #wdr-toolbar-wrapper svg {
+                width: 14px !important;
+                height: 14px !important;
+            }
+
+
+
+        /* Compact data cells only */
+        #wdr-pivot-view .wdr-grid-layout .wdr-cell {
+            font-size: 11px !important;
+            padding: 3px 5px !important;
+            line-height: normal !important;
+            box-sizing: border-box;
+        }
+
+        /* Row headings */
+        #wdr-pivot-view .wdr-grid-layout .wdr-header-r {
+            font-size: 11px !important;
+            padding: 3px 5px !important;
+            line-height: normal !important;
+        }
+
+        /* Measure headings */
+        #wdr-pivot-view .wdr-grid-layout .wdr-header-c {
+            font-size: 10px !important;
+            padding: 4px 5px !important;
+            line-height: normal !important;
+            white-space: normal !important;
+        }
+
+        /* Preserve grid layout */
+        #wdr-pivot-view .wdr-grid-layout {
+            box-sizing: border-box;
+        }
+
+        /* =========================================
+   TOP HORIZONTAL NUMBER HEADERS
+   1, 2, 3, 4, 5, 6...
+========================================= */
+
+        #wdr-pivot-view .wdr-grid-layout .wdr-header {
+            font-size: 10px !important;
+            padding: 2px 3px !important;
+            line-height: 16px !important;
+            text-align: center !important;
+            vertical-align: middle !important;
+            box-sizing: border-box !important;
+        }
+
+        /* Left vertical number headers */
+        #wdr-pivot-view .wdr-grid-layout .wdr-header-r {
+            line-height: 16px !important;
+            vertical-align: middle !important;
+        }
+
+        /* Grid cell text alignment */
+        #wdr-pivot-view .wdr-grid-layout .wdr-cell {
+            vertical-align: middle !important;
+        }
+
+        /* Prevent oversized grid */
+        #wdr-pivot-view .wdr-grid-layout {
+            font-size: 11px !important;
+        }
+
+        /* Prevent toolbar dropdown clipping */
+        #wdr-toolbar-wrapper {
+            position: relative !important;
+            z-index: 9999 !important;
+            overflow: visible !important;
+        }
+
+            /* Keep toolbar above the pivot grid */
+            /*#wdr-toolbar-wrapper * {
+                box-sizing: border-box;
+            }*/
+
+            /* Dropdown menu visibility and layering */
+            /*#wdr-toolbar-wrapper ul,
+            #wdr-toolbar-wrapper .wdr-ui-menu,
+            #wdr-toolbar-wrapper .wdr-popup,
+            #wdr-toolbar-wrapper .wdr-menu {
+                position: absolute;
+                z-index: 10000 !important;
+                pointer-events: auto !important;
+            }*/
+
+            /* Dropdown items */
+            #wdr-toolbar-wrapper li,
+            #wdr-toolbar-wrapper li a {
+                pointer-events: auto !important;
+                cursor: pointer !important;
+            }
+
+            /* Avoid hover animation interfering with menu */
+            #wdr-toolbar-wrapper a:hover {
+                transform: none !important;
+            }
+
+        /* Ensure pivot container doesn't clip popup */
+        #pivotContainer {
+            overflow: visible !important;
+        }
+
+        #wdr-pivot-view div.wdr-ui-window {
+            -webkit-box-shadow: 0 0 20px rgba(0, 0, 0, .1);
+            box-shadow: 0 0 20px rgba(0, 0, 0, .1);
+            max-width: 100%;
+            background: #fff;
+            margin: 0 auto 0;
+            border: 1px solid #d5d5d5;
+            padding: 7px 22px 4px;
+            -webkit-box-sizing: border-box;
+            box-sizing: border-box;
+            position: absolute;
+            /*z-index: 7;*/
+        }
+
+        #wdr-pivot-view #wdr-fields-view .wdr-popup-content .wdr-list-wrap .wdr-list-content li #wdr-text-display {
+            font-size: 12px;
+            display: inline-block;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            overflow: hidden;
+        }
+
+        #wdr-pivot-view div.wdr-ui-window .wdr-popup-title {
+            color: #111;
+            font-size: 21px;
+            display: block;
+            padding: 0px 0;
+        }
+
+        #wdr-pivot-view div.wdr-ui-window .wdr-popup-header {
+            min-height: 40px;
+            margin-bottom: 0px;
+        }
+
+        #wdr-pivot-view a.wdr-ui-btn, #wdr-toolbar-wrapper a.wdr-ui-btn {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            -webkit-box-sizing: border-box;
+            box-sizing: border-box;
+            text-transform: uppercase;
+            position: relative;
+            outline: 0;
+            cursor: pointer;
+            text-align: center;
+            display: inline-block;
+            vertical-align: top;
+            -webkit-transition: color .3s;
+            transition: color .3s;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 10px 12px;
+            letter-spacing: .5px;
+            min-width: 81px;
+            color: #555;
+            border-radius: 4px;
+            background: #DBDBDB;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            overflow: hidden;
+        }
+
+        /*LAYOUT OPTIONS*/
+        #wdr-toolbar-wrapper .wdr-toolbar-ui div.wdr-title-2 {
+            color: #060606;
+            font-size: 14px;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+        #wdr-toolbar-wrapper .wdr-toolbar-ui .wdr-radiobtn-list {
+            margin-bottom: 14px;
+        }
+
+        #wdr-toolbar-wrapper .wdr-toolbar-ui .wdr-radio-wrap label {
+            display: inline-block;
+            cursor: pointer;
+            color: #b9b9b9;
+            font-size: 12px;
+            padding: 5px 0;
+            padding-left: 40px;
+            position: relative;
+            line-height: 1.2;
+            font-family: sans-serif;
+        }
+
+     
+    </style>
+
+
+
+    <script src="https://cdn.webdatarocks.com/latest/webdatarocks.toolbar.min.js"></script>
+    <script src="https://cdn.webdatarocks.com/latest/webdatarocks.js"></script>
+    <script src="https://www.gstatic.com/charts/loader.js"></script>
+    <script src="https://cdn.webdatarocks.com/latest/webdatarocks.googlecharts.js"></script>
+
+    <!--<script src="@Url.Content("/Scripts/pivot-grid.js")"></script>-->
+
+
+    <script>
+
+        "use strict";
+
+        let pivot = null;
+        let googleChartsLoaded = false;
+        let pivotReady = false;
+        let activeChart = null;
+
+        let selectedChartType = "column";
+
+        // Sample data for initial UI testing.
+        // Replace this with your ASP.NET API response.
+        const sampleData = [
+            { Agent: "Agent A", Queue: "Sales", SubQueue: "L1", Shift: "Morning", CallsHandled: 120, AHT: 240, Occupancy: 91 },
+            { Agent: "Agent B", Queue: "Sales", SubQueue: "L2", Shift: "Evening", CallsHandled: 145, AHT: 260, Occupancy: 94 },
+            { Agent: "Agent C", Queue: "Support", SubQueue: "L1", Shift: "Morning", CallsHandled: 110, AHT: 220, Occupancy: 89 },
+            { Agent: "Agent D", Queue: "Support", SubQueue: "L2", Shift: "Evening", CallsHandled: 135, AHT: 280, Occupancy: 92 },
+            { Agent: "Agent E", Queue: "Sales", SubQueue: "L1", Shift: "Morning", CallsHandled: 155, AHT: 250, Occupancy: 95 },
+            { Agent: "Agent F", Queue: "Support", SubQueue: "L2", Shift: "Night", CallsHandled: 100, AHT: 290, Occupancy: 87 },
+            { Agent: "Agent G", Queue: "Billing", SubQueue: "L1", Shift: "Evening", CallsHandled: 125, AHT: 230, Occupancy: 90 },
+            { Agent: "Agent H", Queue: "Billing", SubQueue: "L2", Shift: "Morning", CallsHandled: 140, AHT: 270, Occupancy: 93 }
+        ];
+
+        // Default pivot configuration
+        function getDefaultReport(data) {
+
+            return {
+                dataSource: {
+                    data: data
+                },
+
+                slice: {
+                    rows: [
+                        { uniqueName: "Queue" },
+                        { uniqueName: "Agent" }
+                    ],
+
+                    columns: [
+                        { uniqueName: "Measures" }
+                    ],
+
+                    measures: [
+                        {
+                            uniqueName: "CallsHandled",
+                            aggregation: "sum",
+                            caption: "Total Calls",
+                            format: "numberFormat"
+                        },
+                        {
+                            uniqueName: "AHT",
+                            aggregation: "average",
+                            caption: "Average AHT",
+                            format: "numberFormat"
+                        },
+                        {
+                            uniqueName: "Occupancy",
+                            aggregation: "average",
+                            caption: "Occupancy %",
+                            format: "numberFormat"
+                        }
+                    ]
+                },
+
+                formats: [
+                    {
+                        name: "numberFormat",
+                        thousandsSeparator: ",",
+                        decimalPlaces: 2,
+                        maxSymbols: 20
+                    }
+                ],
+
+                options: {
+                    grid: {
+                        type: "compact",
+                        showFilter: true,
+                        showHeaders: true,
+                        showGrandTotals: "on",
+                        showTotals: "on"
+                    }
+                }
+            };
+        }
+
+        // // =====================================
+        // // HIDE / UNHIDE PIVOT COLUMNS
+        // // =====================================
+
+        // let hiddenPivotColumns = {};
+
+        // const pivotColumnMap = {
+        //     "Queue": { type: "rows", field: "Queue" },
+        //     "Agent": { type: "rows", field: "Agent" },
+        //     "Total Calls": { type: "measures", field: "CallsHandled" },
+        //     "Average AHT": { type: "measures", field: "AHT" },
+        //     "Occupancy": { type: "measures", field: "Occupancy" }
+        // };
+
+        // // Hide selected field
+        // function hidePivotColumn(columnName) {
+
+        //     if (!pivot) return;
+
+        //     const config = pivotColumnMap[columnName];
+
+        //     if (!config || hiddenPivotColumns[columnName]) return;
+
+        //     const report = pivot.getReport();
+        //     const list = report.slice[config.type];
+
+        //     const index = list.findIndex(
+        //         item => item.uniqueName === config.field
+        //     );
+
+        //     if (index === -1) {
+        //         console.warn("Column not found:", columnName);
+        //         return;
+        //     }
+
+        //     // Save original field and position for restoring
+        //     hiddenPivotColumns[columnName] = {
+        //         item: JSON.parse(JSON.stringify(list[index])),
+        //         index: index,
+        //         type: config.type
+        //     };
+
+        //     list.splice(index, 1);
+
+        //     pivot.setReport(report);
+        // }
+
+        // // Restore selected field
+        // function unhidePivotColumn(columnName) {
+
+        //     if (!pivot || !hiddenPivotColumns[columnName]) return;
+
+        //     const report = pivot.getReport();
+        //     const saved = hiddenPivotColumns[columnName];
+
+        //     const list = report.slice[saved.type];
+
+        //     if (!list.some(
+        //         item => item.uniqueName === saved.item.uniqueName
+        //     )) {
+        //         list.splice(
+        //             Math.min(saved.index, list.length),
+        //             0,
+        //             saved.item
+        //         );
+        //     }
+
+        //     delete hiddenPivotColumns[columnName];
+
+        //     pivot.setReport(report);
+        // }
+
+        // // Restore all hidden fields
+        // function unhideAllPivotColumns() {
+
+        //     Object.keys(hiddenPivotColumns).forEach(function (name) {
+        //         unhidePivotColumn(name);
+        //     });
+        // }
+
+        // Initialize Google Charts
+        google.charts.load("52", {
+            packages: ["corechart"]
+        });
+
+        google.charts.setOnLoadCallback(function () {
+
+            googleChartsLoaded = true;
+
+            if (pivotReady) {
+                createPivotChart();
+            }
+        });
+
+
+
+
+
+        // Initialize Pivot Grid
+        function initializePivotGrid(data) {
+
+            pivot = new WebDataRocks({
+
+                container: "#pivotContainer",
+
+                toolbar: true,
+
+                height: "520px",
+
+                report: getDefaultReport(data),
+
+                reportcomplete: function () {
+
+                    pivotReady = true;
+
+                    if (googleChartsLoaded) {
+                        createPivotChart();
+                    }
+                },
+
+                aftergriddraw: function () {
+                    // Grid redraw hook for optional custom UI logic.
+                }
+            });
+
+            updateSummaryCards(data);
+        }
+
+        // Start the pivot grid
+        document.addEventListener("DOMContentLoaded", function () {
+
+            initializePivotGrid(sampleData);
+
+        });
+
+      
+
+
+        // Summary card calculations
+        function updateSummaryCards(data) {
+
+            const totalAgents = new Set(data.map(x => x.Agent)).size;
+
+            const totalCalls = data.reduce(
+                (sum, x) => sum + Number(x.CallsHandled || 0), 0
+            );
+
+            const averageAHT = data.length
+                ? data.reduce((sum, x) => sum + Number(x.AHT || 0), 0) / data.length
+                : 0;
+
+            const averageOccupancy = data.length
+                ? data.reduce((sum, x) => sum + Number(x.Occupancy || 0), 0) / data.length
+                : 0;
+
+            if (document.getElementById("totalAgents"))
+                document.getElementById("totalAgents").textContent = totalAgents;
+
+            if (document.getElementById("totalCalls"))
+                document.getElementById("totalCalls").textContent =
+                    totalCalls.toLocaleString("en-IN");
+
+            if (document.getElementById("averageAHT"))
+                document.getElementById("averageAHT").textContent =
+                    averageAHT.toFixed(1) + " sec";
+
+            if (document.getElementById("averageOccupancy"))
+                document.getElementById("averageOccupancy").textContent =
+                    averageOccupancy.toFixed(1) + "%";
+        }
+
+        // Expand all rows
+        function expandPivot() {
+
+            if (pivot) {
+                pivot.expandAllData();
+            }
+        }
+
+        // Collapse all rows
+        function collapsePivot() {
+
+            if (pivot) {
+                pivot.collapseAllData();
+            }
+        }
+
+        // Excel export
+        function exportPivot() {
+
+            if (!pivot) return;
+
+            pivot.exportTo("xlsx", {
+                filename: "Pivot_Analytics",
+                sheetname: "Pivot Report"
+            });
+        }
+
+        // Reset pivot configuration
+        //function resetPivot() {
+
+        //    if (!pivot) return;
+
+        //    pivot.setReport(getDefaultReport(sampleData));
+        //}
+
+        function resetPivot() {
+
+            if (!pivot) return;
+
+            hiddenPivotColumns = {};
+
+            pivot.setReport(getDefaultReport(sampleData));
+        }
+
+        // Chart type selection
+        function changeChart() {
+
+            selectedChartType =
+                document.getElementById("chartType").value;
+
+            createPivotChart();
+        }
+
+        // Create chart from current pivot data
+        function createPivotChart() {
+
+            if (!pivot || !googleChartsLoaded || !pivotReady) {
+                return;
+            }
+
+            const chartTypes = {
+                column: "column",
+                bar: "bar",
+                line: "line",
+                pie: "pie"
+            };
+
+            pivot.googlecharts.getData(
+                {
+                    type: chartTypes[selectedChartType]
+                },
+                drawPivotChart,
+                drawPivotChart
+            );
+        }
+
+        // Render chart
+        function drawPivotChart(chartConfig) {
+
+            if (!chartConfig || !chartConfig.data) return;
+
+            const chartData =
+                google.visualization.arrayToDataTable(chartConfig.data);
+
+            const container =
+                document.getElementById("pivotChart");
+
+            const chartOptions = {
+
+                backgroundColor: "#0a1634",
+
+                chartArea: {
+                    backgroundColor: "#0a1634",
+                    left: 65,
+                    top: 25,
+                    width: "82%",
+                    height: "75%"
+                },
+
+                titleTextStyle: {
+                    color: "#ffffff"
+                },
+
+                legend: {
+                    textStyle: {
+                        color: "#dbe5ff"
+                    }
+                },
+
+                hAxis: {
+                    textStyle: {
+                        color: "#aab8d5"
+                    },
+                    gridlines: {
+                        color: "#243454"
+                    }
+                },
+
+                vAxis: {
+                    textStyle: {
+                        color: "#aab8d5"
+                    },
+                    gridlines: {
+                        color: "#243454"
+                    },
+                    baselineColor: "#435271"
+                },
+
+                pieHole: 0.45,
+
+                height: 340,
+
+                colors: [
+                    "#b438ff",
+                    "#00cfff",
+                    "#ff3294",
+                    "#ffca3a",
+                    "#55e5ac"
+                ],
+
+                animation: {
+                    startup: true,
+                    duration: 500,
+                    easing: "out"
+                }
+            };
+
+            const chartConstructors = {
+                column: google.visualization.ColumnChart,
+                bar: google.visualization.BarChart,
+                line: google.visualization.LineChart,
+                pie: google.visualization.PieChart
+            };
+
+            const ChartConstructor =
+                chartConstructors[selectedChartType];
+
+            if (!ChartConstructor) return;
+
+            activeChart = new ChartConstructor(container);
+
+            activeChart.draw(chartData, chartOptions);
+        }
+
+        // Load live data from ASP.NET API
+        async function loadPivotData(apiUrl) {
+
+            try {
+
+                const response = await fetch(apiUrl, {
+                    method: "GET",
+                    headers: {
+                        "Accept": "application/json"
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error("Unable to load pivot data.");
+                }
+
+                const data = await response.json();
+
+                if (!Array.isArray(data) || data.length === 0) {
+                    throw new Error("No pivot records returned.");
+                }
+
+                if (!pivot) {
+                    initializePivotGrid(data);
+                } else {
+                    pivot.updateData({
+                        data: data
+                    });
+                }
+
+                updateSummaryCards(data);
+
+            } catch (error) {
+
+                console.error("Pivot data error:", error);
+
+                alert("Unable to load pivot data. Please try again.");
+            }
+        }
+
+
+        function openFormulaModal() {
+            document.getElementById("formulaModal").style.display = "flex";
+        }
+
+        function closeFormulaModal() {
+            document.getElementById("formulaModal").style.display = "none";
+        }
+
+        function selectFormula() {
+
+            const type = document.getElementById("formulaType").value;
+
+            const formulas = {
+                aht: {
+                    name: "AHT",
+                    expression: 'sum("TotalHandleTime") / sum("CallsHandled")'
+                },
+                occupancy: {
+                    name: "Occupancy %",
+                    expression: 'sum("BusyTime") / sum("AvailableTime") * 100'
+                },
+                shrinkage: {
+                    name: "Shrinkage %",
+                    expression: 'sum("ShrinkageTime") / sum("ScheduledTime") * 100'
+                },
+                productivity: {
+                    name: "Agent Productivity",
+                    expression: 'sum("CallsHandled") / sum("TotalAgents")'
+                }
+            };
+
+            if (formulas[type]) {
+                document.getElementById("formulaName").value =
+                    formulas[type].name;
+
+                document.getElementById("formulaExpression").value =
+                    formulas[type].expression;
+            }
+        }
+
+        function insertField(field) {
+
+            const textarea = document.getElementById("formulaExpression");
+
+            textarea.value += (textarea.value ? " " : "") +
+                '"' + field + '"';
+
+            textarea.focus();
+        }
+
+        function addCalculatedField() {
+
+            const name = document.getElementById("formulaName").value.trim();
+            const formula = document.getElementById("formulaExpression").value.trim();
+            const error = document.getElementById("formulaError");
+
+            error.textContent = "";
+
+            if (!name || !formula) {
+                error.textContent = "Enter field name and formula.";
+                return;
+            }
+
+            try {
+
+                // Read current report
+                const report = pivot.getReport();
+
+                report.slice.measures = report.slice.measures || [];
+
+                // Add calculated measure
+                report.slice.measures.push({
+                    uniqueName: name,
+                    caption: name,
+                    formula: formula
+                });
+
+                pivot.setReport(report);
+
+                closeFormulaModal();
+
+            } catch (e) {
+
+                error.textContent = "Unable to add formula. Check the expression.";
+                console.error(e);
+            }
+        }
+
+        //document.addEventListener("contextmenu", function (event) {
+
+        //    const pivotContainer = document.getElementById("pivotContainer");
+
+        //    if (!pivotContainer.contains(event.target)) return;
+
+        //    const element = event.target;
+
+        //    console.log("TAG:", element.tagName);
+        //    console.log("CLASS:", element.className);
+        //    console.log("TEXT:", element.innerText);
+        //    console.log("HTML:", element.outerHTML);
+
+        //}, true);
+
+
+
+
+    </script>
+
+</body>
+</html>
