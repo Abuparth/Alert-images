@@ -148,3 +148,160 @@ public bool ImportAdminCustomerServiceRaw(string fileToRead)
         return false;
     }
 }
+
+
+
+
+
+string[] columns =
+{
+    "Queue", "Status", "EmpNumber", "EmpName",
+    "SupNumber", "Supervisor", "CreateDate",
+    "TstCreateDate", "Proactivity", "Settlement",
+    "Amount", "Currency", "Region", "Comments",
+    "AHT", "CaseNumber"
+};
+
+// Normalize header names
+Func<string, string> NormalizeHeader = name =>
+    Regex.Replace(
+        (name ?? "").Trim().ToLowerInvariant(),
+        @"[^a-z0-9]", "");
+
+// Find header row dynamically
+int headerRowIndex = -1;
+int maxMatches = 0;
+
+for (int row = 0; row < table.Rows.Count; row++)
+{
+    int matches = 0;
+
+    for (int col = 0; col < table.Columns.Count; col++)
+    {
+        string header = NormalizeHeader(
+            Convert.ToString(table.Rows[row][col]));
+
+        if (columns.Any(c =>
+            NormalizeHeader(c) == header))
+        {
+            matches++;
+        }
+    }
+
+    if (matches > maxMatches)
+    {
+        maxMatches = matches;
+        headerRowIndex = row;
+    }
+}
+
+// Validate header detection
+if (headerRowIndex < 0 || maxMatches < 2)
+{
+    throw new Exception(
+        "Unable to identify Excel header row.");
+}
+
+// Map Excel headers dynamically
+Dictionary<string, int> excelColumns =
+    new Dictionary<string, int>(
+        StringComparer.OrdinalIgnoreCase);
+
+for (int col = 0; col < table.Columns.Count; col++)
+{
+    string header = NormalizeHeader(
+        Convert.ToString(
+            table.Rows[headerRowIndex][col]));
+
+    string actualColumn = columns.FirstOrDefault(
+        c => NormalizeHeader(c) == header);
+
+    if (!string.IsNullOrEmpty(actualColumn))
+    {
+        if (excelColumns.ContainsKey(actualColumn))
+            throw new Exception(
+                "Duplicate column: " + actualColumn);
+
+        excelColumns.Add(actualColumn, col);
+    }
+}
+
+// Find first actual data row dynamically
+int dataStartRow = headerRowIndex + 1;
+
+while (dataStartRow < table.Rows.Count)
+{
+    bool hasValue = false;
+
+    foreach (var value in table.Rows[dataStartRow].ItemArray)
+    {
+        if (!string.IsNullOrWhiteSpace(
+            Convert.ToString(value)))
+        {
+            hasValue = true;
+            break;
+        }
+    }
+
+    if (hasValue)
+        break;
+
+    dataStartRow++;
+}
+
+if (dataStartRow >= table.Rows.Count)
+    throw new Exception("No Excel data found.");
+
+// Create output DataTable
+DataTable dt = new DataTable();
+
+foreach (string column in columns)
+    dt.Columns.Add(column);
+
+// Read rows dynamically
+for (int row = dataStartRow; row < table.Rows.Count; row++)
+{
+    // Skip completely empty rows
+    if (table.Rows[row].ItemArray.All(
+        x => string.IsNullOrWhiteSpace(Convert.ToString(x))))
+        continue;
+
+    DataRow newRow = dt.NewRow();
+
+    foreach (string column in columns)
+    {
+        int excelIndex;
+
+        if (!excelColumns.TryGetValue(column, out excelIndex))
+        {
+            newRow[column] = DBNull.Value;
+            continue;
+        }
+
+        string value = Convert.ToString(
+            table.Rows[row][excelIndex]).Trim();
+
+        // Keep your existing conversion logic here
+        if (column == "CreateDate" &&
+            !string.IsNullOrEmpty(value))
+            newRow[column] = ConvertFromOADate(value);
+
+        else if (column == "TstCreateDate" &&
+                 !string.IsNullOrEmpty(value))
+            newRow[column] = ConvertFromOADate(value);
+
+        else if (column == "AHT" &&
+                 !string.IsNullOrEmpty(value))
+            newRow[column] = DateTimeToSeconds(value);
+
+        else if (column == "Amount" &&
+                 !string.IsNullOrEmpty(value))
+            newRow[column] = Regex.Replace(
+                value, @"[^0-9]", "");
+
+        else
+            newRow[column] = value;
+    }
+
+    dt.Rows.Add(newRow);
+}
