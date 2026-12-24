@@ -305,3 +305,175 @@ for (int row = dataStartRow; row < table.Rows.Count; row++)
 
     dt.Rows.Add(newRow);
 }
+
+
+
+
+
+using System;
+using System.Data;
+using System.IO;
+using System.Linq;
+using System.Text;
+using HtmlAgilityPack;
+using ExcelDataReader;
+
+public static DataTable DataReaderFromXLSNew(
+    string filePath, string sheetName = "")
+{
+    if (!File.Exists(filePath))
+        throw new FileNotFoundException("File not found.", filePath);
+
+    byte[] bytes = File.ReadAllBytes(filePath);
+
+    // Detect actual file format
+    string header = Encoding.UTF8.GetString(
+        bytes.Take(Math.Min(bytes.Length, 4096)).ToArray());
+
+    // HTML-based XLS
+    if (header.IndexOf("<html",
+        StringComparison.OrdinalIgnoreCase) >= 0 ||
+        header.IndexOf("<table",
+        StringComparison.OrdinalIgnoreCase) >= 0 ||
+        header.IndexOf("<!DOCTYPE",
+        StringComparison.OrdinalIgnoreCase) >= 0)
+    {
+        return ReadHtmlFile(bytes);
+    }
+
+    // Actual Excel XLS/XLSX
+    if (bytes.Length >= 4 &&
+        ((bytes[0] == 0x50 && bytes[1] == 0x4B) ||
+         (bytes[0] == 0xD0 && bytes[1] == 0xCF)))
+    {
+        return ReadExcelFile(bytes, sheetName);
+    }
+
+    // Unsupported or third-party error response
+    throw new Exception(
+        "Unsupported file format. The third-party tool may have returned an error page or invalid file.");
+}
+
+
+// HTML reader
+private static DataTable ReadHtmlFile(byte[] bytes)
+{
+    string html;
+
+    using (var ms = new MemoryStream(bytes))
+    using (var sr = new StreamReader(ms, Encoding.UTF8, true))
+    {
+        html = sr.ReadToEnd();
+    }
+
+    HtmlDocument doc = new HtmlDocument();
+    doc.LoadHtml(html);
+
+    var tables = doc.DocumentNode.SelectNodes("//table");
+
+    if (tables == null || tables.Count == 0)
+    {
+        throw new Exception(
+            "HTML table not found. Response may be an error/login page.");
+    }
+
+    // Select table having the maximum rows
+    var table = tables
+        .OrderByDescending(t =>
+            t.SelectNodes(".//tr")?.Count ?? 0)
+        .First();
+
+    var rows = table.SelectNodes(".//tr");
+
+    DataTable dt = new DataTable();
+
+    var rowData = rows.Select(row =>
+    {
+        var cells = row.SelectNodes("./th|./td");
+
+        return cells == null
+            ? new string[0]
+            : cells.Select(cell =>
+                HtmlEntity.DeEntitize(cell.InnerText)
+                    .Trim())
+                .ToArray();
+
+    }).Where(x => x.Length > 0).ToList();
+
+    if (rowData.Count == 0)
+        throw new Exception("No data found in HTML file.");
+
+    int maxColumns = rowData.Max(x => x.Length);
+
+    // Dynamic columns
+    for (int i = 0; i < maxColumns; i++)
+        dt.Columns.Add((i + 1).ToString());
+
+    // Dynamic rows
+    foreach (var cells in rowData)
+    {
+        DataRow dr = dt.NewRow();
+
+        for (int i = 0; i < cells.Length; i++)
+            dr[i] = cells[i];
+
+        dt.Rows.Add(dr);
+    }
+
+    return dt;
+}
+
+
+// Actual Excel reader
+private static DataTable ReadExcelFile(
+    byte[] bytes, string sheetName)
+{
+    Encoding.RegisterProvider(
+        CodePagesEncodingProvider.Instance);
+
+    using (var ms = new MemoryStream(bytes))
+    using (var reader = ExcelReaderFactory.CreateReader(ms))
+    {
+        // Select sheet dynamically
+        if (!string.IsNullOrWhiteSpace(sheetName))
+        {
+            bool found = false;
+
+            do
+            {
+                if (string.Equals(reader.Name, sheetName,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    found = true;
+                    break;
+                }
+
+            } while (reader.NextResult());
+
+            if (!found)
+                throw new Exception("Sheet not found: " + sheetName);
+        }
+
+        DataTable dt = new DataTable();
+
+        int columnCount = reader.FieldCount;
+
+        for (int i = 0; i < columnCount; i++)
+            dt.Columns.Add((i + 1).ToString());
+
+        while (reader.Read())
+        {
+            DataRow dr = dt.NewRow();
+
+            for (int i = 0; i < columnCount; i++)
+                dr[i] = reader.GetValue(i) ?? DBNull.Value;
+
+            dt.Rows.Add(dr);
+        }
+
+        if (dt.Rows.Count == 0)
+            throw new Exception("No data found in Excel file.");
+
+        return dt;
+    }
+}
