@@ -477,3 +477,217 @@ private static DataTable ReadExcelFile(
         return dt;
     }
 }
+
+
+
+
+using System;
+using System.Data;
+using System.IO;
+using System.Linq;
+using System.Text;
+using HtmlAgilityPack;
+
+public static DataTable DataReaderFromXLSNew(string filePath)
+{
+    if (!File.Exists(filePath))
+        throw new FileNotFoundException("File not found.", filePath);
+
+    byte[] bytes = File.ReadAllBytes(filePath);
+
+    // Detect BOM encoding
+    string content;
+
+    using (MemoryStream ms = new MemoryStream(bytes))
+    using (StreamReader sr = new StreamReader(ms, true))
+    {
+        content = sr.ReadToEnd();
+    }
+
+    content = content.TrimStart('\uFEFF', '\0', ' ', '\r', '\n');
+
+    // Check whether file contains HTML or XML
+    if (content.StartsWith("<?xml",
+        StringComparison.OrdinalIgnoreCase) ||
+        content.IndexOf("<Workbook",
+        StringComparison.OrdinalIgnoreCase) >= 0)
+    {
+        return ReadExcelXml(content);
+    }
+
+    // Parse HTML
+    HtmlDocument doc = new HtmlDocument();
+    doc.LoadHtml(content);
+
+    // Search all tables
+    var tables = doc.DocumentNode.SelectNodes("//table");
+
+    if (tables == null || tables.Count == 0)
+    {
+        // Check embedded frame content
+        var frames = doc.DocumentNode.SelectNodes(
+            "//frame | //iframe");
+
+        if (frames != null)
+        {
+            foreach (var frame in frames)
+            {
+                string srcdoc = frame.GetAttributeValue(
+                    "srcdoc", "");
+
+                if (!string.IsNullOrWhiteSpace(srcdoc))
+                {
+                    HtmlDocument frameDoc = new HtmlDocument();
+                    frameDoc.LoadHtml(srcdoc);
+
+                    tables = frameDoc.DocumentNode.SelectNodes(
+                        "//table");
+
+                    if (tables != null && tables.Count > 0)
+                    {
+                        doc = frameDoc;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    if (tables == null || tables.Count == 0)
+    {
+        throw new Exception(
+            "Report table not found. The downloaded file may contain only a frameset. " +
+            "Frame content is not embedded in the downloaded file.");
+    }
+
+    // Select table with maximum rows
+    var table = tables
+        .OrderByDescending(t =>
+            t.SelectNodes(".//tr")?.Count ?? 0)
+        .First();
+
+    var rows = table.SelectNodes(".//tr");
+
+    DataTable dt = new DataTable();
+
+    var rowData = rows.Select(row =>
+    {
+        var cells = row.SelectNodes("./th|./td");
+
+        return cells == null
+            ? new string[0]
+            : cells.Select(cell =>
+                HtmlEntity.DeEntitize(
+                    cell.InnerText.Trim()))
+                .ToArray();
+
+    }).Where(x => x.Length > 0).ToList();
+
+    if (rowData.Count == 0)
+        throw new Exception("No report data found.");
+
+    // Dynamic columns
+    int maxColumns = rowData.Max(x => x.Length);
+
+    for (int i = 0; i < maxColumns; i++)
+        dt.Columns.Add((i + 1).ToString());
+
+    // Dynamic rows
+    foreach (var cells in rowData)
+    {
+        DataRow dr = dt.NewRow();
+
+        for (int i = 0; i < cells.Length; i++)
+            dr[i] = cells[i];
+
+        dt.Rows.Add(dr);
+    }
+
+    return dt;
+}
+
+
+// Excel XML / SpreadsheetML reader
+private static DataTable ReadExcelXml(string content)
+{
+    System.Xml.XmlDocument xml =
+        new System.Xml.XmlDocument();
+
+    xml.LoadXml(content);
+
+    System.Xml.XmlNamespaceManager ns =
+        new System.Xml.XmlNamespaceManager(xml.NameTable);
+
+    ns.AddNamespace("ss",
+        "urn:schemas-microsoft-com:office:spreadsheet");
+
+    var rows = xml.SelectNodes(
+        "//ss:Worksheet/ss:Table/ss:Row", ns);
+
+    if (rows == null || rows.Count == 0)
+        throw new Exception("Excel XML worksheet data not found.");
+
+    DataTable dt = new DataTable();
+
+    foreach (System.Xml.XmlNode row in rows)
+    {
+        var cells = row.SelectNodes("ss:Cell", ns);
+
+        if (cells == null)
+            continue;
+
+        int maxIndex = 0;
+
+        foreach (System.Xml.XmlNode cell in cells)
+        {
+            int index = maxIndex + 1;
+
+            var attr = cell.Attributes?[
+                "ss:Index",
+                "urn:schemas-microsoft-com:office:spreadsheet"];
+
+            if (attr != null)
+                index = int.Parse(attr.Value);
+
+            maxIndex = index;
+        }
+
+        while (dt.Columns.Count < maxIndex)
+            dt.Columns.Add((dt.Columns.Count + 1).ToString());
+    }
+
+    foreach (System.Xml.XmlNode row in rows)
+    {
+        DataRow dr = dt.NewRow();
+
+        int currentIndex = 0;
+
+        var cells = row.SelectNodes("ss:Cell", ns);
+
+        if (cells != null)
+        {
+            foreach (System.Xml.XmlNode cell in cells)
+            {
+                int index = currentIndex + 1;
+
+                var attr = cell.Attributes?[
+                    "ss:Index",
+                    "urn:schemas-microsoft-com:office:spreadsheet"];
+
+                if (attr != null)
+                    index = int.Parse(attr.Value);
+
+                var data = cell.SelectSingleNode(
+                    "ss:Data", ns);
+
+                dr[index - 1] = data?.InnerText ?? "";
+
+                currentIndex = index;
+            }
+        }
+
+        dt.Rows.Add(dr);
+    }
+
+    return dt;
+}
