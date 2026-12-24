@@ -1,0 +1,150 @@
+public bool ImportAdminCustomerServiceRaw(string fileToRead)
+{
+    try
+    {
+        if (!File.Exists(fileToRead))
+            return false;
+
+        var fileInfo = new FileInfo(fileToRead);
+        DataTable table;
+
+        if (fileInfo.Extension.ToLower() == ".xlsx")
+        {
+            table = ExcelExtract_DataReaderCommon(
+                fileToRead, false, "", col: "A",
+                autoCol: true).FirstOrDefault();
+        }
+        else
+        {
+            table = ExcelExtract_DataReaderFromXLSNew(
+                fileToRead);
+        }
+
+        if (table == null || table.Rows.Count <= 2)
+            return false;
+
+        // Expected SQL columns
+        string[] columns =
+        {
+            "Queue", "Status", "EmpNumber", "EmpName",
+            "SupNumber", "Supervisor", "CreateDate",
+            "TstCreateDate", "Proactivity", "Settlement",
+            "Amount", "Currency", "Region", "Comments",
+            "AHT", "CaseNumber"
+        };
+
+        // Header is on second row
+        int headerRowIndex = 1;
+        int dataStartRow = 2;
+
+        DataTable dt = new DataTable();
+
+        foreach (string col in columns)
+            dt.Columns.Add(col);
+
+        // Dynamic Excel column mapping
+        Dictionary<string, int> excelColumns =
+            new Dictionary<string, int>(
+                StringComparer.OrdinalIgnoreCase);
+
+        for (int i = 0; i < table.Columns.Count; i++)
+        {
+            string header = Convert.ToString(
+                table.Rows[headerRowIndex][i]).Trim();
+
+            if (!string.IsNullOrWhiteSpace(header))
+            {
+                if (!excelColumns.ContainsKey(header))
+                    excelColumns.Add(header, i);
+                else
+                    throw new Exception(
+                        "Duplicate Excel header: " + header);
+            }
+        }
+
+        // Compare Excel and SQL columns
+        var missingColumns = columns
+            .Where(c => !excelColumns.ContainsKey(c))
+            .ToList();
+
+        var extraColumns = excelColumns.Keys
+            .Where(c => !columns.Contains(
+                c, StringComparer.OrdinalIgnoreCase))
+            .ToList();
+
+        Console.WriteLine("Missing Columns: " +
+            string.Join(", ", missingColumns));
+
+        Console.WriteLine("Extra Columns: " +
+            string.Join(", ", extraColumns));
+
+        // Add Excel rows dynamically
+        for (int row = dataStartRow;
+             row < table.Rows.Count; row++)
+        {
+            DataRow newRow = dt.NewRow();
+
+            foreach (string col in columns)
+            {
+                int excelIndex;
+
+                if (!excelColumns.TryGetValue(
+                    col, out excelIndex))
+                {
+                    newRow[col] = DBNull.Value;
+                    continue;
+                }
+
+                string value = Convert.ToString(
+                    table.Rows[row][excelIndex]).Trim();
+
+                if (col == "CreateDate" &&
+                    !string.IsNullOrEmpty(value))
+                {
+                    newRow[col] = ConvertFromOADate(value);
+                }
+                else if (col == "TstCreateDate" &&
+                         !string.IsNullOrEmpty(value))
+                {
+                    newRow[col] = ConvertFromOADate(value);
+                }
+                else if (col == "AHT" &&
+                         !string.IsNullOrEmpty(value))
+                {
+                    newRow[col] = DateTimeToSeconds(value);
+                }
+                else if (col == "Amount" &&
+                         !string.IsNullOrEmpty(value))
+                {
+                    newRow[col] = Regex.Replace(
+                        value, @"[^0-9]", "");
+                }
+                else
+                {
+                    newRow[col] = value;
+                }
+            }
+
+            dt.Rows.Add(newRow);
+        }
+
+        if (dt.Rows.Count > 0)
+        {
+            dt = ReplaceEmptyToZero(
+                dt, new string[] { "AHT", "Amount" });
+
+            Insert("TranSASAdminCustomerServiceRaw",
+                dt, "TstCreateDate");
+        }
+
+        return true;
+    }
+    catch (Exception ex)
+    {
+        Log.Error("Error Message: " +
+            ex.Message.ToString(), ex);
+
+        Console.WriteLine(ex.Message);
+        return false;
+    }
+}
