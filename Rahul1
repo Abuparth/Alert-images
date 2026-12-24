@@ -691,3 +691,246 @@ private static DataTable ReadExcelXml(string content)
 
     return dt;
 }
+
+
+
+
+using System;
+using System.Data;
+using System.Data.OleDb;
+using System.IO;
+using System.Linq;
+using System.Text;
+using HtmlAgilityPack;
+using System.Collections.Generic;
+
+public static DataTable DataReaderFromXLSNew(string filePath)
+{
+    if (!File.Exists(filePath))
+        throw new FileNotFoundException("File not found.", filePath);
+
+    string extension = Path.GetExtension(filePath)
+        .ToLowerInvariant();
+
+    // OPTION 1: Read original XLSB directly
+    if (extension == ".xlsb")
+    {
+        try
+        {
+            return ReadXlsbFile(filePath);
+        }
+        catch (Exception ex)
+        {
+            throw new Exception(
+                "Unable to read XLSB file directly. " +
+                "Check that Microsoft ACE OLEDB is installed " +
+                "and its bitness matches your application. " +
+                ex.Message, ex);
+        }
+    }
+
+    // OPTION 2: Read saved HTML
+    if (extension == ".html" || extension == ".htm")
+    {
+        return ReadHtmlWithFolder(filePath);
+    }
+
+    throw new Exception(
+        "Unsupported file extension: " + extension);
+}
+
+
+// ========================================
+// READ XLSB USING ACE OLEDB
+// ========================================
+private static DataTable ReadXlsbFile(string filePath)
+{
+    string connectionString =
+        "Provider=Microsoft.ACE.OLEDB.12.0;" +
+        "Data Source=" + filePath + ";" +
+        "Extended Properties=\"Excel 12.0;HDR=NO;IMEX=1\";";
+
+    using (OleDbConnection connection =
+        new OleDbConnection(connectionString))
+    {
+        connection.Open();
+
+        DataTable schema = connection.GetOleDbSchemaTable(
+            OleDbSchemaGuid.Tables, null);
+
+        if (schema == null || schema.Rows.Count == 0)
+            throw new Exception("No Excel sheets found.");
+
+        // First worksheet
+        string sheetName = schema.AsEnumerable()
+            .Select(r => Convert.ToString(r["TABLE_NAME"]))
+            .FirstOrDefault(s =>
+                s.EndsWith("$") || s.EndsWith("$'"));
+
+        if (string.IsNullOrEmpty(sheetName))
+            throw new Exception("Worksheet not found.");
+
+        // Escape worksheet identifier
+        string safeSheetName = sheetName.Replace("]", "]]");
+
+        using (OleDbDataAdapter adapter =
+            new OleDbDataAdapter(
+                "SELECT * FROM [" + safeSheetName + "]",
+                connection))
+        {
+            DataTable dt = new DataTable();
+
+            adapter.Fill(dt);
+
+            if (dt.Rows.Count == 0)
+                throw new Exception("No XLSB data found.");
+
+            return dt;
+        }
+    }
+}
+
+
+// ========================================
+// READ HTML + SUPPORTING FOLDER
+// ========================================
+private static DataTable ReadHtmlWithFolder(string filePath)
+{
+    string folder = Path.GetDirectoryName(filePath);
+    string fileName = Path.GetFileNameWithoutExtension(filePath);
+
+    List<string> htmlFiles = new List<string>();
+
+    // Main HTML file
+    htmlFiles.Add(filePath);
+
+    // Supporting folder
+    string resourceFolder = Path.Combine(
+        folder, fileName + "_files");
+
+    if (Directory.Exists(resourceFolder))
+    {
+        htmlFiles.AddRange(
+            Directory.GetFiles(
+                resourceFolder,
+                "*.htm",
+                SearchOption.AllDirectories));
+
+        htmlFiles.AddRange(
+            Directory.GetFiles(
+                resourceFolder,
+                "*.html",
+                SearchOption.AllDirectories));
+    }
+
+    // Also search nearby HTML files if the folder
+    // has a different name
+    htmlFiles = htmlFiles
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToList();
+
+    DataTable bestTable = null;
+    int maximumRows = 0;
+
+    foreach (string htmlFile in htmlFiles)
+    {
+        try
+        {
+            string html;
+
+            using (StreamReader sr =
+                new StreamReader(htmlFile, true))
+            {
+                html = sr.ReadToEnd();
+            }
+
+            HtmlDocument doc = new HtmlDocument();
+            doc.LoadHtml(html);
+
+            var tables = doc.DocumentNode.SelectNodes("//table");
+
+            if (tables == null)
+                continue;
+
+            foreach (var table in tables)
+            {
+                var rows = table.SelectNodes(".//tr");
+
+                if (rows == null)
+                    continue;
+
+                DataTable dt = ConvertHtmlTable(table);
+
+                if (dt != null && dt.Rows.Count > maximumRows)
+                {
+                    maximumRows = dt.Rows.Count;
+                    bestTable = dt;
+                }
+            }
+        }
+        catch
+        {
+            // Continue checking other HTML files
+        }
+    }
+
+    if (bestTable == null)
+    {
+        throw new Exception(
+            "No HTML report table found in main file " +
+            "or supporting folder.");
+    }
+
+    return bestTable;
+}
+
+
+// ========================================
+// CONVERT HTML TABLE TO DATATABLE
+// ========================================
+private static DataTable ConvertHtmlTable(HtmlNode table)
+{
+    var rows = table.SelectNodes(".//tr");
+
+    if (rows == null)
+        return null;
+
+    List<string[]> rowData = new List<string[]>();
+
+    foreach (var row in rows)
+    {
+        var cells = row.SelectNodes("./th|./td");
+
+        if (cells == null)
+            continue;
+
+        string[] values = cells.Select(cell =>
+            HtmlEntity.DeEntitize(
+                cell.InnerText.Trim()))
+            .ToArray();
+
+        rowData.Add(values);
+    }
+
+    if (rowData.Count == 0)
+        return null;
+
+    int maxColumns = rowData.Max(r => r.Length);
+
+    DataTable dt = new DataTable();
+
+    for (int i = 0; i < maxColumns; i++)
+        dt.Columns.Add("Column" + (i + 1));
+
+    foreach (string[] values in rowData)
+    {
+        DataRow dr = dt.NewRow();
+
+        for (int i = 0; i < values.Length; i++)
+            dr[i] = values[i];
+
+        dt.Rows.Add(dr);
+    }
+
+    return dt;
+}
